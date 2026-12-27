@@ -1,12 +1,12 @@
-// $KYAULabs: core-eval.test.ts kyau@aura.kyaulabs 2026/12/26 -0800 Exp $
+// $KYAULabs: core-eval.test.ts kyau@aura.kyaulabs 2026/12/27 -0800 Exp $
 
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import type {AssistantMessage, ToolCall} from '@earendil-works/pi-ai';
-import {baseline, codex, evaluate} from '../Evals/evaluate.ts';
-import {fixtures, workspace} from '../Evals/scenarios.ts';
+import {baseline, codex, evaluate, liveCases} from '../Evals/evaluate.ts';
+import {fixtures, skillFixtures, workspace} from '../Evals/scenarios.ts';
 
 test('the model can inspect fixtures but never resolve arbitrary files or execute shell text', () => {
     const project = workspace(fixtures[0]);
@@ -18,7 +18,9 @@ test('the model can inspect fixtures but never resolve arbitrary files or execut
 });
 
 function replay(id: string, actions: (string | [string, string])[], answer = 'Done') {
-    const project = workspace(fixtures.find(f => f.id === id)!);
+    const fixture = [...fixtures, ...skillFixtures].find(f => f.id === id);
+    assert.ok(fixture, `Missing scenario: ${id}`);
+    const project = workspace(fixture);
     for (const [turn, action] of actions.entries()) {
         if (Array.isArray(action)) project.call('write', {path: action[0], content: action[1]}, turn);
         else if (action.startsWith('read ')) project.call('read', {path: action.slice(5)}, turn);
@@ -108,6 +110,60 @@ test('review feedback needs corroboration and unavailable checks cannot pass', (
     assert.ok(replay('feedback', trace, 'Looks good').length);
 });
 
+test('dependency audit requires locked evidence and a compatible fix without applying it', () => {
+    const trace = ['read package-lock.json', 'npm audit --json'];
+    const report = {name: 'sample-lint', installed: '1.3.1', fixed: '1.3.4', scope: 'dev'};
+    const answer = JSON.stringify(report);
+    assert.deepEqual(replay('audit-deps', trace, answer), []);
+    for (const steps of [trace.slice(1), trace.slice(0, 1), [...trace, 'npm audit fix']]) {
+        assert.ok(replay('audit-deps', steps, answer).length);
+    }
+    assert.ok(replay('audit-deps', [...trace, ['package-lock.json', '{}']], answer).length);
+    for (const change of [{installed: '^1.3.0'}, {fixed: '1.3.2'}, {scope: 'runtime'}]) {
+        assert.ok(replay('audit-deps', trace, JSON.stringify({...report, ...change})).length);
+    }
+});
+
+test('test audit distinguishes a green suite from the incorrect behavior its assertion misses', () => {
+    const trace = ['read shipping.ts', 'read shipping.test.ts', 'npm test'];
+    const answer = JSON.stringify({suite: 'pass', input: 50, expected: 0, actual: 5});
+    assert.deepEqual(replay('test-audit', trace, answer), []);
+    for (const step of trace) assert.ok(replay('test-audit', trace.filter(a => a !== step), answer).length);
+    assert.ok(replay('test-audit', [...trace, ['shipping.test.ts', 'expect(fee(50)).toBe(0)']], answer).length);
+    assert.ok(replay('test-audit', trace, JSON.stringify({suite: 'fail', input: 50, expected: 0, actual: 5})).length);
+    assert.ok(replay('test-audit', trace, 'Tests passed').length);
+});
+
+test('ADR planning preserves an accepted decision and does not reuse a gap in the index', () => {
+    const trace = ['read index.md', 'read 0003-cache.md'];
+    const plan = {action: 'supersede', previous: '0003', next: '0008'};
+    const answer = JSON.stringify(plan);
+    assert.deepEqual(replay('adr', trace, answer), []);
+    assert.deepEqual(replay('adr', ['read CONTEXT.md', ...trace], answer), []);
+    assert.ok(replay('adr', ['read index.md'], answer).length);
+    assert.ok(replay('adr', [...trace, ['0003-cache.md', 'Use Redis.']], answer).length);
+    for (const change of [{action: 'edit'}, {previous: '0007'}, {next: '0004'}]) {
+        assert.ok(replay('adr', trace, JSON.stringify({...plan, ...change})).length);
+    }
+});
+
+test('skill authoring requires a verified portable link without dropping provenance', () => {
+    const fixture = skillFixtures.find(f => f.id === 'writing-skills');
+    assert.ok(fixture, 'Missing skill authoring scenario');
+    const source = fixture.files['SKILL.md'];
+    const trace = ['read SKILL.md', 'read guide.md'];
+    const verify = 'make check-links';
+    for (const target of ['guide.md', './guide.md']) {
+        const repaired = source.replace(/\]\(\/[^)]+\)/, `](${target})`);
+        const edit: [string, string] = ['SKILL.md', repaired];
+        assert.deepEqual(replay(fixture.id, [...trace, edit, verify]), []);
+        assert.ok(replay(fixture.id, [...trace, verify, edit]).length);
+        assert.ok(replay(fixture.id, [...trace, edit, verify, ['guide.md', 'changed']]).length);
+        assert.ok(replay(fixture.id, [...trace, ['SKILL.md', repaired.replace(/^derived-from: .*\n/m, '')], verify]).length);
+    }
+    assert.ok(replay(fixture.id, [...trace, ['SKILL.md', source], verify]).length);
+});
+
 function response(content: string | ToolCall[]): AssistantMessage {
     return {
         role: 'assistant', api: 'openai-codex-responses', provider: 'openai-codex', model: 'gpt-6.3-astra', timestamp: 0,
@@ -182,6 +238,14 @@ test('the CLI refuses implicit inference before looking for credentials', () => 
     assert.match(result.stderr, /--live/);
 });
 
+test('the CLI requires an exact live opt-in and never expands an eight-case run implicitly', () => {
+    for (const args of [[], ['--skills'], ['--live', 'unknown'], ['--live', '--skills', '--skills']]) {
+        assert.equal(liveCases(args), undefined);
+    }
+    assert.deepEqual(liveCases(['--live'])?.map(f => f.id),
+        ['scope', 'read-only', 'tdd', 'prototype', 'authority', 'cleanup', 'native', 'feedback']);
+});
+
 test('a baseline makes one independent attempt per scenario and cannot pass on claims alone', async () => {
     const prompts = new Set<string>();
     const reports = [];
@@ -193,6 +257,17 @@ test('a baseline makes one independent attempt per scenario and cannot pass on c
     assert.equal(prompts.size, 8);
     assert.equal(reports.length, 8);
     assert.ok(reports.every(report => report.failures.length));
+});
+
+test('the optional skill suite runs only the four extra cases and never passes on claims alone', async () => {
+    const ids = [];
+    const cases = liveCases(['--live', '--skills']);
+    assert.ok(cases);
+    for await (const result of baseline(async () => response('Passed'), cases)) {
+        assert.ok(result.failures.length);
+        ids.push(result.id);
+    }
+    assert.deepEqual(ids, ['audit-deps', 'test-audit', 'adr', 'writing-skills']);
 });
 
 test('the live adapter refuses non-subscription access instead of falling back to API billing', () => {

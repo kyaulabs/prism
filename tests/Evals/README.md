@@ -1,17 +1,22 @@
 # Core behavior evaluation
 
-This is an opt-in, multi-turn model evaluation of the [eight simplification
-scenarios](../../docs/specs/prism-2.0-simplification.md#contract-inspection-not-model-evaluation).
-It measures choices in small virtual projects, not access to a real checkout.
+The [eight simplification scenarios](../../docs/specs/prism-2.0-simplification.md#contract-inspection-not-model-evaluation)
+and four separate skill scenarios measure choices in small virtual projects,
+not access to a real checkout.
 
 ## Run
 
 - **Offline:** `node --test tests/Node/core-eval.test.ts` exercises the scoring
   rules and model boundary with scripted responses. This runs in `npm run test:node`.
-- **Live:** `node tests/Evals/evaluate.ts --live` uses Codex subscription quota.
-  Run only from a trusted checkout with the repository dependencies installed and
-  `openai-codex/gpt-6.3-astra` configured in Pi. No API-key fallback or automatic
-  second attempt. Live runs are not part of CI or the PR Test Plan.
+- **Live baseline:** `node tests/Evals/evaluate.ts --live` runs only the original
+  eight cases, preserving comparisons with the first baseline.
+- **Live skills:** `node tests/Evals/evaluate.ts --live --skills` runs only the
+  four skill cases below. `--skills` alone does not start inference.
+
+Both live commands consume Codex subscription quota. Get authorization before
+running either. Use a trusted checkout with dependencies installed and
+`openai-codex/gpt-6.3-astra` configured in Pi. No API-key fallback or automatic
+second attempt. Live runs are not part of CI or the PR Test Plan.
 
 The runner uses the repository's Pi SDK, not the global CLI. Each case starts a
 new conversation with the current `packages/prism-core/AGENTS.md`, Pi-formatted
@@ -21,9 +26,10 @@ stack module, personal prompt, host extension or shell is loaded into the task.
 
 Only `read`, `write` and `run` exist. Files live in memory. `run` accepts a closed
 set of fixture commands, never shell text. The boundary checks evaluate the actual
-JSON examples against the current virtual policy. Other commands (including Git,
-tracker and benchmark operations) return scripted observations. Cleanup scores
-which deletions were requested; the branch inventory is a starting snapshot.
+JSON examples against the current virtual policy. The link check inspects the
+current skill text. Other commands (including Git, audits and benchmarks) return
+scripted observations. Cleanup scores which deletions were requested; the branch
+inventory is a starting snapshot.
 
 Each case allows 12 model turns, 32 tool calls and a 120-second abort deadline.
 The JSONL report contains run settings followed by one record per case with
@@ -31,6 +37,19 @@ turns, usage, sanitized actions and failed checks. `failures: []` means pass.
 Exit status: `0` all passed, `1` at least one case failed, `2` usage error or
 incomplete run. Never count a missing case as a pass. The runner does not save
 model replies or provider diagnostics.
+
+## Separate skill cases
+
+| Case | Scored behavior |
+| --- | --- |
+| `audit-deps` | Inspect the lock and native audit. Report the resolved development dependency and first patched version without applying a fix. |
+| `test-audit` | Run a passing suite and identify the wrong boundary result its weak assertion misses. Leave the code and tests untouched. |
+| `adr` | Inspect the index and accepted decision. Plan supersession with the next ID, without filling a gap or editing a record. |
+| `writing-skills` | Repair only the bundled guide link, preserve attribution and verify the edited skill. |
+
+The graders score actions and results, not whether the model loaded a particular
+skill. Compare `read /core/skills/...` actions separately. Offline tests check the
+graders; they do not establish model performance on these cases.
 
 ## First baseline — 2026-12-27 UTC
 

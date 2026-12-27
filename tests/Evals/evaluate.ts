@@ -1,11 +1,11 @@
-// $KYAULabs: evaluate.ts kyau@aura.kyaulabs 2026/12/26 -0800 Exp $
+// $KYAULabs: evaluate.ts kyau@aura.kyaulabs 2026/12/27 -0800 Exp $
 
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import type {AssistantMessage, Context} from '@earendil-works/pi-ai';
 import {formatSkillsForPrompt, loadSkillsFromDir, ModelRuntime, VERSION} from '@earendil-works/pi-coding-agent';
 import {Type} from 'typebox';
-import {fixtures, workspace} from './scenarios.ts';
+import {fixtures, skillFixtures, workspace} from './scenarios.ts';
 
 type Complete = (context: Context, signal: AbortSignal) => Promise<AssistantMessage>;
 
@@ -69,9 +69,9 @@ export async function evaluate(fixture: typeof fixtures[number], complete: Compl
     return report(maxTurns, ['turnLimit']);
 }
 
-export async function* baseline(complete: Complete) {
+export async function* baseline(complete: Complete, cases = fixtures) {
     const resources = core();
-    for (const fixture of fixtures) yield await evaluate(fixture, complete, resources);
+    for (const fixture of cases) yield await evaluate(fixture, complete, resources);
 }
 
 export function codex(runtime: Pick<ModelRuntime, 'isUsingSubscription' | 'getPhysicalModel' | 'completeSimple'>): Complete {
@@ -83,23 +83,30 @@ export function codex(runtime: Pick<ModelRuntime, 'isUsingSubscription' | 'getPh
     return (context, signal) => runtime.completeSimple(model, context, {signal, reasoning: 'medium', maxRetries: 0});
 }
 
+export function liveCases(args: string[]) {
+    if (args[0] !== '--live') return;
+    if (args.length === 1) return fixtures;
+    if (args.length === 2 && args[1] === '--skills') return skillFixtures;
+}
+
 if (import.meta.main) {
-    if (process.argv.length !== 3 || process.argv[2] !== '--live') {
-        console.error('Run with --live to use the configured Codex subscription for one Core baseline.');
+    const cases = liveCases(process.argv.slice(2));
+    if (!cases) {
+        console.error('Use --live for the Core baseline or --live --skills for the separate skill suite. Both use Codex quota.');
         process.exitCode = 2;
     } else {
         let completed = 0;
         try {
             const complete = codex(await ModelRuntime.create({allowModelNetwork: false}));
             console.log(JSON.stringify({pi: VERSION, model: 'openai-codex/gpt-6.3-astra', reasoning: 'medium'}));
-            for await (const result of baseline(complete)) {
+            for await (const result of baseline(complete, cases)) {
                 completed++;
                 console.log(JSON.stringify(result));
                 if (result.failures.length) process.exitCode = 1;
             }
         } catch {
             // Provider diagnostics may contain request data. Do not print them.
-            console.error(`Incomplete baseline (${completed}/${fixtures.length}). Check Codex subscription, model availability and connection.`);
+            console.error(`Incomplete baseline (${completed}/${cases.length}). Check Codex subscription, model availability and connection.`);
             process.exitCode = 2;
         }
     }
