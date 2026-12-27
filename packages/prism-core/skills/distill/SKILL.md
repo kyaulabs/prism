@@ -1,6 +1,6 @@
 ---
 name: distill
-description: Use for major documentation, substantial explanations or prose editing. Preserve exact meaning while making language direct and useful.
+description: Write or edit substantial prose for clarity without changing meaning.
 derived-from: cursor/plugins pstack/skills/unslop (MIT, © Lauren Tan)
 ---
 

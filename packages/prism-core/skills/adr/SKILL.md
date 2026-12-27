@@ -1,6 +1,6 @@
 ---
 name: adr
-description: Use when writing, reviewing, or superseding an Architecture Decision Record. Covers the Nygard-format template, numbering, and status transitions. Use the project's ADR location, defaulting to adr/.
+description: Write, review or supersede an Architecture Decision Record (ADR).
 ---
 
 ## ADR Format

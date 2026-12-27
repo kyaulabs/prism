@@ -1,6 +1,6 @@
 ---
 name: debug
-description: Use to reproduce a defect, test a causal hypothesis and fix the root cause through TDD.
+description: Reproduce a bug, test its cause and fix it through TDD.
 ---
 
 # Debugging

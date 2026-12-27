@@ -1,6 +1,6 @@
 ---
 name: prototype
-description: Use only for an expressly requested isolated disposable experiment to answer a bounded technical viability question.
+description: Run an isolated disposable experiment only when explicitly requested.
 derived-from: mattpocock/skills (MIT, © Matt Pocock)
 ---
 

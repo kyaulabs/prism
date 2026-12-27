@@ -1,6 +1,6 @@
 ---
 name: audit-deps
-description: Use for read-only dependency audits of actual locked or installed versions, with evidence, fixed versions and compatibility notes.
+description: Audit locked or installed dependencies for vulnerabilities, read-only.
 ---
 
 # Dependency audit

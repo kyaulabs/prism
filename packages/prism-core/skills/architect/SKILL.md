@@ -1,6 +1,6 @@
 ---
 name: architect
-description: Use to evaluate architecture choices or scoped structural findings against actual code, callers and constraints.
+description: Compare architecture options or assess structural findings against real callers.
 ---
 
 # Architecture

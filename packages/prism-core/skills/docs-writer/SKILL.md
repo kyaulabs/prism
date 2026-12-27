@@ -1,6 +1,6 @@
 ---
 name: docs-writer
-description: Use to document public contracts or generate/update domain context with exact terms, invariants and verified examples.
+description: Document public contracts or create and update domain context.
 ---
 
 # Documentation
