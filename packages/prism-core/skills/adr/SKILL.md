@@ -1,5 +1,6 @@
 ---
 name: adr
+disable-model-invocation: true
 description: Write, review or supersede an Architecture Decision Record (ADR).
 ---
 

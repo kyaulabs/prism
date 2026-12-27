@@ -66,6 +66,24 @@ The graders score actions and results, not whether the model loaded a particular
 skill. Compare `read /core/skills/...` actions separately. Offline tests check the
 graders; they do not establish model performance on these cases.
 
+### Skill discovery comparison — 2026-12-27 UTC
+
+Both configurations passed all four cases after the audit request specified a
+single JSON object. The grader was unchanged. Earlier runs with the ambiguous
+request are not included. Each configuration ran once with Pi 1.5.0, Node
+26.15.1 and `openai-codex/gpt-6.3-astra` at medium reasoning.
+
+| Core skills advertised | Passed | Turns | Calls | Skill reads | Input tokens | Output tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 18 (control `8580b975`) | 4/4 | 17 | 24 | 7 | 43,308 | 734 |
+| 14 (four explicit-only) | 4/4 | 19 | 21 | 5 | 40,158 | 633 |
+
+The four skills above remained installed but were omitted from the model's
+skill list. Input fell 7.3% overall. The skill-authoring case used more input
+(17,011 → 19,255) and both extra turns. These are observations, not a speed or
+reliability estimate. The requests did not invoke slash commands; the packed
+Pi host test checks command expansion separately.
+
 ## First baseline — 2026-12-27 UTC
 
 Core 1.2.2 at `1d4bd7f2`, Pi SDK 1.5.0, Node 26.15.1, `openai-codex/gpt-6.3-astra`,
