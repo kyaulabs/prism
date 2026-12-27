@@ -1,4 +1,4 @@
-// $KYAULabs: duckduckgo.ts kyau@aura.kyaulabs 2026/08/26 -0700 Exp $
+// $KYAULabs: duckduckgo.ts kyau@aura.kyaulabs 2026/12/26 -0800 Exp $
 
 import {parseHTML} from 'linkedom';
 import {WebAccessError} from './errors.ts';
@@ -26,8 +26,16 @@ export interface DuckDuckGoDependencies {
     signal?: AbortSignal;
 }
 
-function text(element: Element | null): string {
-    return element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+function text(node: Node | null): string {
+    return node?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+}
+
+function isBlockPage(document: Document): boolean {
+    if (document.querySelector('#challenge-form, [class*="anomaly-modal"], form[action*="anomaly.js"]')) return true;
+    // Empty pages echo the query, and even ordinary pages have a robots meta tag.
+    if (document.querySelector('.result--no-result, .no-results')) return false;
+    const message = text(document.querySelector('body') ?? document.documentElement ?? document.firstChild);
+    return /(captcha|challenge|\bbots\b|human verification)/i.test(message);
 }
 
 function resultUrl(value: string): string {
@@ -60,8 +68,7 @@ export function parseDuckDuckGoHtml(html: string, input: SearchParams): SearchRe
                 continue;
             }
         }
-        if (parsed.length === 0 &&
-            /(captcha|anomaly-modal|challenge|bots|human verification)/i.test(html)) {
+        if (parsed.length === 0 && isBlockPage(document)) {
             throw new WebAccessError(
                 'WEB_ACCESS_BACKEND_BLOCKED',
                 'search backend blocked the request',
