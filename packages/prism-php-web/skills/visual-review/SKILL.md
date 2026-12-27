@@ -1,6 +1,6 @@
 ---
 name: visual-review
-description: Use after Green for frontend slices that change rendered layout, styling, responsive behavior, interaction states, content states, or color-mode behavior. Validates project-authored cases and captures inspectable Chromium evidence.
+description: After Green, inspect Chromium evidence for rendering, responsive or UI state changes.
 ---
 
 # Visual review

@@ -126,6 +126,28 @@ Do not use `6a55897d` as a PHP/web baseline. Its header check rejected the
 [documented SCSS line comments](../../packages/prism-php-web/skills/rcs-header/SKILL.md)
 and accepted block comments instead.
 
+### PHP/web description comparison — 2026-12-27 UTC
+
+Each configuration ran once with the corrected grader, Pi 1.5.0, Node 26.15.1
+and `openai-codex/gpt-6.3-astra` at medium reasoning. Only descriptions changed.
+Context includes Core policy and Pi-formatted metadata for 27 advertised skills
+using the evaluator's virtual paths.
+
+| Configuration | Passed | Context bytes | Turns | Calls | Skill reads | Input tokens | Output tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Control `238a5341` | 6/6 | 10,964 | 25 | 50 | 20 | 103,357 | 1,423 |
+| Five shorter frontend descriptions | 6/6 | 10,195 | 25 | 48 | 19 | 95,934 | 1,380 |
+| Plus three narrower triggers | 6/6 | 9,937 | 26 | 49 | 20 | 98,006 | 1,389 |
+
+We kept the shorter descriptions for `accessibility`, `frontend-architecture`,
+`frontend-design`, `scss-mobile-first` and `visual-review`. Every case used fewer
+input tokens than its control (7.2% less overall). Only the control read the
+visual-review reference; all three runs blocked sign-off for missing evidence.
+
+Narrowing `php-web-stack`, `architect-php` and `rcs-header` saved another 258
+context bytes but used 2.2% more input than the five changes alone. We kept
+the original triggers. These single runs do not establish reliability.
+
 ## First baseline — 2026-12-27 UTC
 
 Core 1.2.2 at `1d4bd7f2`, Pi SDK 1.5.0, Node 26.15.1, `openai-codex/gpt-6.3-astra`,

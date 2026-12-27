@@ -1,6 +1,6 @@
 ---
 name: scss-mobile-first
-description: Use when writing or reviewing SCSS. Covers mobile-first design rules, responsive breakpoints, unit preferences, touch targets, and stylelint configuration.
+description: Write or review mobile-first SCSS, responsive layout and Stylelint rules.
 metadata:
   prism.frontend-skill-order: "30"
 ---

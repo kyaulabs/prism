@@ -1,6 +1,6 @@
 ---
 name: accessibility
-description: Use when writing or reviewing frontend markup, SCSS, or JS that produces UI. Covers WCAG 2.2 AA, semantic HTML over ARIA, focus management, motion safety, contrast, target size, and accessible media. Complements scss-mobile-first and frontend-design.
+description: Apply WCAG 2.2 AA when writing or reviewing UI markup, SCSS or JavaScript.
 metadata:
   prism.frontend-skill-order: "40"
 ---
