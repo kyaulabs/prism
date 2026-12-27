@@ -31,6 +31,12 @@ omitted, not clipped into different URLs. `resultCount` is the returned record
 count. `truncated` indicates dropped/shortened output, not a backend's estimate
 of all possible search results.
 
+A search with no matches succeeds with `resultCount: 0`. A DuckDuckGo challenge
+triggers fallback instead. If the final direct request is also blocked, the error
+names DuckDuckGo without quoting the query or response. Try again later or
+configure a loopback SearXNG instance (see below). Both the browser and direct
+routes use DuckDuckGo.
+
 Fetch returns at most 40,000 source characters per page (default 20,000). Titles
 are capped at 512 characters and content types at 256. Control characters are
 removed in both representations; metadata and search whitespace are normalized.

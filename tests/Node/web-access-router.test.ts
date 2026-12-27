@@ -1,4 +1,4 @@
-// $KYAULabs: web-access-router.test.ts kyau@aura.kyaulabs 2026/09/09 -0700 Exp $
+// $KYAULabs: web-access-router.test.ts kyau@aura.kyaulabs 2026/12/26 -0800 Exp $
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -83,7 +83,21 @@ test('an abort racing a fallback-eligible backend error cannot start the next ba
     assert.equal(fallbacks, 0);
 });
 
-test('all fallback failures expose backend categories only', async () => {
+test('a blocked final search reports the DuckDuckGo challenge without leaking backend text', async () => {
+    await assert.rejects(searchWeb(PARAMS, {
+        loadConfig: () => ({browser: 'auto', searxngUrl: null}),
+        searchBrowser: async () => { throw fallback(); },
+        searchDirect: async () => { throw new WebAccessError('WEB_ACCESS_BACKEND_BLOCKED', 'PRIVATE-CANARY', true); },
+    }), (error: unknown) => {
+        assert.ok(error instanceof WebAccessError);
+        assert.equal(error.code, 'WEB_ACCESS_SEARCH_FAILED');
+        assert.match(error.message, /DuckDuckGo blocked the request/);
+        assert.doesNotMatch(error.message, /PRIVATE|CANARY|route search/);
+        return true;
+    });
+});
+
+test('other fallback failures expose backend categories only', async () => {
     const attempted: string[] = [];
     await assert.rejects(() => searchWeb(PARAMS, {
         loadConfig: () => ({browser: 'auto', searxngUrl: 'http://localhost:8080'}),
