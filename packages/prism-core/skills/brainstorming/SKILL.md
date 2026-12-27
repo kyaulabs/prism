@@ -1,6 +1,6 @@
 ---
 name: brainstorming
-description: Use to resolve consequential design choices and capture goals, behavior, acceptance criteria and useful test seams.
+description: Resolve consequential design choices and define acceptance criteria.
 derived-from: mattpocock/skills (MIT, © Matt Pocock)
 ---
 

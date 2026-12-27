@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: Use for development. Mandatory Red-Green-Refactor, one observable behavior at a time. Test public interfaces and mock only necessary system boundaries.
+description: Develop or refactor through Red-Green-Refactor, one observable behavior at a time.
 derived-from: obra/superpowers (MIT, © Jesse Vincent); glebis/claude-skills (MIT, © Gleb)
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: tracker-operator
-description: Use to inspect, draft, create, organize or implement issues within the requested tracker scope using native tooling.
+description: Inspect, draft, create, organize or implement tracker issues within scope.
 ---
 
 # Tracker operations

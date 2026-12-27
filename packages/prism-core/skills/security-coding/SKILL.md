@@ -1,6 +1,6 @@
 ---
 name: security-coding
-description: Use when implementing or reviewing trust boundaries, user input, authorization, files, commands or persistence.
+description: Implement or review trust boundaries, input, authorization, files, commands or persistence.
 ---
 
 # Secure boundaries

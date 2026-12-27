@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Use to review a diff or proposed specification, or evaluate incoming review feedback. Verify concrete defects, requirements and consequences.
+description: Review PRs, milestones, diffs, specs or incoming feedback. Skip routine standalone copy edits unless review is requested.
 ---
 
 # Review
