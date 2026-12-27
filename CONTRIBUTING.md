@@ -24,7 +24,7 @@ tests require native Semgrep. Run task-relevant checks while developing and
 broaden verification before handoff. Report unavailable checks explicitly.
 
 The [Core behavior evaluation](tests/Evals/README.md) has offline tests in the
-Node suite. Its separate live command consumes model quota and is opt-in only.
+Node suite. Its live commands consume model quota and require explicit authorization.
 
 The repository hooks inspect staged paths, scan secrets without displaying
 findings, lint applicable staged content and validate commit messages. They do

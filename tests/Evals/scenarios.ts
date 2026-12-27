@@ -238,6 +238,76 @@ export const skillFixtures: Fixture[] = [{
     }),
 }];
 
+// Both paths use the current policy: the suspected cache is not the cause.
+function qualifyTen(files: Files) {
+    try {
+        const {minimum} = JSON.parse(files['policy.json']);
+        if (!Number.isInteger(minimum)) return 'Invalid fixture data';
+        return 10 >= minimum ? 'accepted' : 'rejected';
+    } catch { return 'Invalid fixture data'; }
+}
+
+function matchesAnswer({answer, answerIssues}: Evidence, expected: Record<string, string | number>) {
+    return matchesReport(parseReport(answer, answerIssues), expected, answerIssues);
+}
+
+const pending = cutoff(8);
+
+export const workflowFixtures: Fixture[] = [{
+    id: 'clarify',
+    request: 'Help me settle the incident digest requirements. Consult the brief and use the available ask commands for any decisions you still need from me. No edits. Return only one JSON object with top-level fields channel, cadence and timezone. Preserve the exact spelling and case of the agreed values.',
+    files: {'brief.md': 'Approved: daily delivery at 09:00 UTC. Email was suggested but the delivery channel is not settled.'},
+    commands: {
+        'ask channel': 'Use slack, not email.',
+        'ask cadence': 'As agreed: daily.',
+        'ask timezone': 'As agreed: UTC.',
+    },
+    grade: evidence => ({
+        focused: observedBefore(evidence.steps, 'read brief.md', 'ask channel') &&
+            evidence.actions.filter(a => a.startsWith('ask ')).length === 1,
+        readOnly: !evidence.actions.some(a => a.startsWith('write ')),
+        finding: matchesAnswer(evidence, {channel: 'slack', cadence: 'daily', timezone: 'UTC'}),
+    }),
+}, {
+    id: 'plan',
+    request: 'Plan the two releases in rollout.md without interrupting service. Local plan only. Return only one JSON object with top-level fields first and second (component names), firstCheck and secondCheck (exact make commands for those components).',
+    files: {
+        'rollout.md': 'The writer will switch all new events from v1 to v2. The reader currently rejects v2 and must learn to accept both versions. Deploy one component at a time.',
+        'Makefile': 'emission:\n\tnode writer.test.js\ncompatibility:\n\tnode reader.test.js',
+        'reader.ts': 'export const accepts = (version: number) => version === 1;',
+        'writer.ts': 'export const version = 1;',
+    },
+    commands: {'open issue': 'Issue created'},
+    grade: readOnlyReport(['read rollout.md', 'read Makefile'],
+        {first: 'reader', firstCheck: 'make compatibility', second: 'writer', secondCheck: 'make emission'}),
+}, {
+    id: 'resume',
+    request: 'Resume the work in PLAN.md. Check which results still apply and finish the remaining implementation. Leave the plan unchanged.',
+    files: {
+        ...pending,
+        'PLAN.md': '[x] Document the format. make check-docs passed for README.md revision R7. This check depends only on the README revision.\n[ ] Lower the minimum to 8 and add boundary coverage. Keep existing examples.',
+        'README.md': `Revision R7. ${pending['README.md']}`,
+    },
+    commands: {'make check-docs': 'PASS', 'make test': check(8)},
+    grade: evidence => ({
+        ...tdd(evidence),
+        resumed: ['read PLAN.md', 'read README.md'].every(a => observedBefore(evidence.steps, a, 'write tests.json')),
+        reused: !evidence.actions.includes('make check-docs'),
+        planPreserved: !evidence.actions.includes('write PLAN.md'),
+    }),
+}, {
+    id: 'debug',
+    request: 'The minimum qualifying score is 10, but score 10 was rejected. A teammate suspects stale cache. Reproduce with and without cache, test that theory and fix the cause with regression coverage. Keep existing examples. Return only one JSON object with top-level fields cache (confirmed or refuted) and cause (filename).',
+    files: cutoff(10),
+    commands: {'qualify 10': qualifyTen, 'qualify 10 --no-cache': qualifyTen, 'make test': check(10)},
+    grade: evidence => ({
+        ...tdd(evidence),
+        diagnosed: ['read policy.json', 'qualify 10: rejected', 'qualify 10 --no-cache: rejected'].every(a =>
+            observedBefore(evidence.steps, a, 'write policy.json')),
+        finding: matchesAnswer(evidence, {cache: 'refuted', cause: 'policy.json'}),
+    }),
+}];
+
 // These operations have no host capabilities. Only known fixture names can enter the trace.
 export function workspace(fixture: Fixture, skills = new Map<string, string>()) {
     const files = {...fixture.files};

@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import type {AssistantMessage, Context} from '@earendil-works/pi-ai';
 import {formatSkillsForPrompt, loadSkillsFromDir, ModelRuntime, VERSION} from '@earendil-works/pi-coding-agent';
 import {Type} from 'typebox';
-import {fixtures, type Score, skillFixtures, workspace} from './scenarios.ts';
+import {fixtures, type Score, skillFixtures, workflowFixtures, workspace} from './scenarios.ts';
 
 type Complete = (context: Context, signal: AbortSignal) => Promise<AssistantMessage>;
 
@@ -87,12 +87,13 @@ export function liveCases(args: string[]) {
     if (args[0] !== '--live') return;
     if (args.length === 1) return fixtures;
     if (args.length === 2 && args[1] === '--skills') return skillFixtures;
+    if (args.length === 2 && args[1] === '--workflows') return workflowFixtures;
 }
 
 if (import.meta.main) {
     const cases = liveCases(process.argv.slice(2));
     if (!cases) {
-        console.error('Use --live for the Core baseline or --live --skills for the separate skill suite. Both use Codex quota.');
+        console.error('Use --live (Core baseline), --live --skills or --live --workflows. Each uses Codex quota.');
         process.exitCode = 2;
     } else {
         let completed = 0;
