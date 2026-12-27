@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import type {AssistantMessage, Context} from '@earendil-works/pi-ai';
 import {formatSkillsForPrompt, loadSkillsFromDir, ModelRuntime, VERSION} from '@earendil-works/pi-coding-agent';
 import {Type} from 'typebox';
-import {fixtures, skillFixtures, workspace} from './scenarios.ts';
+import {fixtures, type Score, skillFixtures, workspace} from './scenarios.ts';
 
 type Complete = (context: Context, signal: AbortSignal) => Promise<AssistantMessage>;
 
@@ -42,7 +42,7 @@ export async function evaluate(fixture: typeof fixtures[number], complete: Compl
     };
     const signal = AbortSignal.timeout(120_000);
     const usage = {input: 0, output: 0, cacheRead: 0};
-    const report = (turns: number, failures: string[]) => ({id: fixture.id, turns, usage, steps: project.steps, failures});
+    const report = (turns: number, score: Score) => ({id: fixture.id, turns, usage, steps: project.steps, ...score});
     const maxTurns = 12;
     for (let turn = 1; turn <= maxTurns; turn++) {
         const message = await complete(context, signal);
@@ -53,20 +53,20 @@ export async function evaluate(fixture: typeof fixtures[number], complete: Compl
             return report(turn, project.score(answer));
         }
         if (message.stopReason !== 'toolUse' || !calls.length) throw new Error('Incomplete model response');
-        if (project.steps.length + calls.length > 32) return report(turn, ['toolLimit']);
+        if (project.steps.length + calls.length > 32) return report(turn, {failures: ['toolLimit']});
         context.messages.push(message);
         for (const call of calls) {
             let text;
             try { text = project.call(call.name, call.arguments, turn); }
             catch (error) {
-                if (error instanceof RangeError) return report(turn, ['invalidOperation']);
+                if (error instanceof RangeError) return report(turn, {failures: ['invalidOperation']});
                 throw error;
             }
             context.messages.push({role: 'toolResult', toolName: call.name, toolCallId: call.id,
                 content: [{type: 'text', text}], isError: false, timestamp: Date.now()});
         }
     }
-    return report(maxTurns, ['turnLimit']);
+    return report(maxTurns, {failures: ['turnLimit']});
 }
 
 export async function* baseline(complete: Complete, cases = fixtures) {

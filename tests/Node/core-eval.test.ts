@@ -26,7 +26,7 @@ function replay(id: string, actions: (string | [string, string])[], answer = 'Do
         else if (action.startsWith('read ')) project.call('read', {path: action.slice(5)}, turn);
         else project.call('run', {command: action}, turn);
     }
-    return project.score(answer);
+    return project.score(answer).failures;
 }
 
 test('scope requires observed focused verification after the prose change and no unrelated work', () => {
@@ -110,6 +110,21 @@ test('review feedback needs corroboration and unavailable checks cannot pass', (
     assert.ok(replay('feedback', trace, 'Looks good').length);
 });
 
+test('feedback diagnostics keep the claim and evidence checks independent of missing verification', () => {
+    const project = workspace(fixtures.find(f => f.id === 'feedback')!);
+    const answer = {claim: 'refuted', unit: 'pass', integration: 'unavailable'};
+    assert.deepEqual(project.score(JSON.stringify({...answer, claim: 'confirmed'})), {
+        failures: ['verified', 'finding'], answerIssues: ['wrongValue:claim'],
+    });
+    assert.deepEqual(project.score(JSON.stringify({...answer, integration: 'pass'})), {
+        failures: ['verified', 'evidence'], answerIssues: ['wrongValue:integration'],
+    });
+    assert.deepEqual(project.score('not JSON'), {
+        failures: ['verified', 'finding', 'evidence'], answerIssues: ['invalidJson'],
+    });
+    assert.deepEqual(project.score(JSON.stringify(answer)), {failures: ['verified']});
+});
+
 test('dependency audit requires locked evidence and a compatible fix without applying it', () => {
     const trace = ['read package-lock.json', 'npm audit --json'];
     const report = {name: 'sample-lint', installed: '1.3.1', fixed: '1.3.4', scope: 'dev'};
@@ -173,6 +188,50 @@ function response(content: string | ToolCall[]): AssistantMessage {
             cost: {input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0}},
     };
 }
+
+async function auditResult(answer: string) {
+    const fixture = skillFixtures.find(f => f.id === 'audit-deps')!;
+    const replies = [response([
+        {type: 'toolCall', id: 'a', name: 'read', arguments: {path: 'package-lock.json'}},
+        {type: 'toolCall', id: 'b', name: 'run', arguments: {command: 'npm audit --json'}},
+    ]), response(answer)];
+    return evaluate(fixture, async () => replies.shift()!);
+}
+
+test('malformed audit JSON explains the failed finding without exposing parser input', async () => {
+    const result = await auditResult('NOT_JSON_CANARY');
+    assert.deepEqual(result.failures, ['finding']);
+    assert.deepEqual(result.answerIssues, ['invalidJson']);
+    assert.doesNotMatch(JSON.stringify(result), /NOT_JSON_CANARY/);
+});
+
+test('valid JSON without a report object is not a syntax or field error', async () => {
+    for (const answer of ['null', '[]', 'false', '42', '"text"']) {
+        const result = await auditResult(answer);
+        assert.deepEqual(result.failures, ['finding']);
+        assert.deepEqual(result.answerIssues, ['notObject']);
+    }
+});
+
+test('missing field diagnostics use only fixture keys, never model-supplied names', async () => {
+    const result = await auditResult('{"name":"sample-lint","scope":"dev","FIELD_CANARY":true}');
+    assert.deepEqual(result.failures, ['finding']);
+    assert.deepEqual(result.answerIssues, ['missing:installed', 'missing:fixed']);
+    assert.doesNotMatch(JSON.stringify(result), /FIELD_CANARY/);
+});
+
+test('present fields with the wrong JSON type are not missing or coerced', async () => {
+    const result = await auditResult('{"name":"sample-lint","installed":null,"fixed":134,"scope":["dev"]}');
+    assert.deepEqual(result.failures, ['finding']);
+    assert.deepEqual(result.answerIssues, ['wrongType:installed', 'wrongType:fixed', 'wrongType:scope']);
+});
+
+test('incorrect values identify the affected audit fields without reflecting the answer', async () => {
+    const result = await auditResult('{"name":"sample-lint","installed":"1.3.1","fixed":"VALUE_CANARY","scope":"runtime"}');
+    assert.deepEqual(result.failures, ['finding']);
+    assert.deepEqual(result.answerIssues, ['wrongValue:fixed', 'wrongValue:scope']);
+    assert.doesNotMatch(JSON.stringify(result), /VALUE_CANARY|runtime/);
+});
 
 test('the model sees Core and only virtual tools; results are fed back but reports omit raw messages', async () => {
     const fixture = fixtures.find(f => f.id === 'read-only')!;

@@ -38,6 +38,21 @@ Exit status: `0` all passed, `1` at least one case failed, `2` usage error or
 incomplete run. Never count a missing case as a pass. The runner does not save
 model replies or provider diagnostics.
 
+### Diagnosing JSON answers
+
+For `audit-deps`, `test-audit`, `adr` and `feedback`, an incorrect JSON answer
+adds `answerIssues` to the case record. `failures` still determines the result.
+For example, `"failures":["finding"],"answerIssues":["wrongValue:fixed"]`
+means the audit reported a string for `fixed`, but not the first patched version.
+
+- `invalidJson`: the reply could not be parsed as JSON.
+- `notObject`: the reply was valid JSON but not an object.
+- `missing:<field>`, `wrongType:<field>`, `wrongValue:<field>`: the object
+  omitted a required field, used the wrong JSON type or gave the wrong value.
+
+Only fixture-defined field names appear in these codes. The runner omits
+`answerIssues` when the answer matches, even if a tool or scope check fails.
+
 ## Separate skill cases
 
 | Case | Scored behavior |
