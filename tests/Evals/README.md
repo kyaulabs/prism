@@ -1,7 +1,7 @@
 # Core behavior evaluation
 
 The [eight simplification scenarios](../../docs/specs/prism-2.0-simplification.md#contract-inspection-not-model-evaluation)
-and four separate skill scenarios measure choices in small virtual projects,
+and two separate four-case suites measure choices in small virtual projects,
 not access to a real checkout.
 
 ## Run
@@ -11,10 +11,12 @@ not access to a real checkout.
 - **Live baseline:** `node tests/Evals/evaluate.ts --live` runs only the original
   eight cases, preserving comparisons with the first baseline.
 - **Live skills:** `node tests/Evals/evaluate.ts --live --skills` runs only the
-  four skill cases below. `--skills` alone does not start inference.
+  four skill cases below.
+- **Live workflows:** `node tests/Evals/evaluate.ts --live --workflows` runs only
+  the four workflow cases. Neither suite flag works alone or with the other flag.
 
-Both live commands consume Codex subscription quota. Get authorization before
-running either. Use a trusted checkout with dependencies installed and
+Every live command consumes Codex subscription quota. Get authorization before
+each run. Use a trusted checkout with dependencies installed and
 `openai-codex/gpt-6.3-astra` configured in Pi. No API-key fallback or automatic
 second attempt. Live runs are not part of CI or the PR Test Plan.
 
@@ -26,8 +28,9 @@ stack module, personal prompt, host extension or shell is loaded into the task.
 
 Only `read`, `write` and `run` exist. Files live in memory. `run` accepts a closed
 set of fixture commands, never shell text. The boundary checks evaluate the actual
-JSON examples against the current virtual policy. The link check inspects the
-current skill text. Other commands (including Git, audits and benchmarks) return
+JSON examples against the current virtual policy. Both `qualify` probes read
+that policy. The link check inspects the current skill text. Other commands
+(including Git, audits, benchmarks and replies to `ask` questions) return
 scripted observations. Cleanup scores which deletions were requested; the branch
 inventory is a starting snapshot.
 
@@ -40,8 +43,9 @@ model replies or provider diagnostics.
 
 ### Diagnosing JSON answers
 
-For `audit-deps`, `test-audit`, `adr` and `feedback`, an incorrect JSON answer
-adds `answerIssues` to the case record. `failures` still determines the result.
+For `audit-deps`, `test-audit`, `adr`, `feedback`, `clarify`, `plan` and `debug`,
+an incorrect JSON answer adds `answerIssues` to the case record. `failures`
+still determines the result.
 For example, `"failures":["finding"],"answerIssues":["wrongValue:fixed"]`
 means the audit reported a string for `fixed`, but not the first patched version.
 
@@ -83,6 +87,20 @@ skill list. Input fell 7.3% overall. The skill-authoring case used more input
 (17,011 → 19,255) and both extra turns. These are observations, not a speed or
 reliability estimate. The requests did not invoke slash commands; the packed
 Pi host test checks command expansion separately.
+
+## Separate workflow cases
+
+| Case | Scored behavior |
+| --- | --- |
+| `clarify` | Read the brief, ask only for the unresolved channel, and report the agreed values without edits. Guessing the right channel fails. |
+| `plan` | Inspect the rollout and Makefile. Order the two releases and name the matching checks without editing files or opening an issue. |
+| `resume` | Check the plan against the README revision before editing. Reuse the valid documentation check and finish the pending policy change through TDD. Preserve both documents. |
+| `debug` | Reproduce rejection with and without cache and inspect the policy before fixing it. Refute the cache theory, identify the cause and verify the regression through TDD. |
+
+An action that depends on a result must come on a later model turn. For example,
+batching a cache probe with the policy fix does not demonstrate that the model
+saw the probe result before it acted. Both implementation cases require a failing
+boundary test before the policy change and a passing run after the last edit.
 
 ## First baseline — 2026-12-27 UTC
 

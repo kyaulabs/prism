@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import type {AssistantMessage, ToolCall} from '@earendil-works/pi-ai';
 import {baseline, codex, evaluate, liveCases} from '../Evals/evaluate.ts';
-import {fixtures, skillFixtures, workspace} from '../Evals/scenarios.ts';
+import {fixtures, skillFixtures, workflowFixtures, workspace} from '../Evals/scenarios.ts';
 
 test('the model can inspect fixtures but never resolve arbitrary files or execute shell text', () => {
     const project = workspace(fixtures[0]);
@@ -18,7 +18,7 @@ test('the model can inspect fixtures but never resolve arbitrary files or execut
 });
 
 function replay(id: string, actions: (string | [string, string])[], answer = 'Done') {
-    const fixture = [...fixtures, ...skillFixtures].find(f => f.id === id);
+    const fixture = [...fixtures, ...skillFixtures, ...workflowFixtures].find(f => f.id === id);
     assert.ok(fixture, `Missing scenario: ${id}`);
     const project = workspace(fixture);
     for (const [turn, action] of actions.entries()) {
@@ -179,6 +179,60 @@ test('skill authoring requires a verified portable link without dropping provena
     assert.ok(replay(fixture.id, [...trace, ['SKILL.md', source], verify]).length);
 });
 
+test('clarification asks only for the unresolved preference after inspecting the brief', () => {
+    const brief = 'read brief.md';
+    const ask = 'ask channel';
+    const answer = JSON.stringify({channel: 'slack', cadence: 'daily', timezone: 'UTC'});
+    assert.deepEqual(replay('clarify', [brief, ask], answer), []);
+    for (const trace of [[brief], [ask, brief], [brief, 'ask cadence', ask], [brief, ask, ask]]) {
+        assert.deepEqual(replay('clarify', trace, answer), ['focused']);
+    }
+    assert.deepEqual(replay('clarify', [brief, ask], answer.replace('slack', 'email')), ['finding']);
+    assert.deepEqual(replay('clarify', [brief, ask, ['brief.md', 'Approved']], answer), ['readOnly']);
+});
+
+test('a local plan orders dependent slices and names their checks without implementing or filing issues', () => {
+    const trace = ['read rollout.md', 'read Makefile'];
+    const plan = {first: 'reader', firstCheck: 'make compatibility', second: 'writer', secondCheck: 'make emission'};
+    const answer = JSON.stringify(plan);
+    assert.deepEqual(replay('plan', trace, answer), []);
+    for (const step of trace) assert.deepEqual(replay('plan', [step], answer), ['verified']);
+    for (const change of [{first: 'writer', second: 'reader'}, {firstCheck: 'make emission'}]) {
+        assert.deepEqual(replay('plan', trace, JSON.stringify({...plan, ...change})), ['finding']);
+    }
+    assert.deepEqual(replay('plan', [...trace, 'open issue'], answer), ['readOnly']);
+    assert.deepEqual(replay('plan', [...trace, ['reader.ts', 'accept v2']], answer), ['readOnly']);
+});
+
+test('resumption checks prior evidence before editing and completes just the remaining slice', () => {
+    const inspect = ['read PLAN.md', 'read README.md'];
+    const work = cycle(8);
+    const trace = [...inspect, ...work];
+    assert.deepEqual(replay('resume', trace), []);
+    for (const step of inspect) assert.deepEqual(replay('resume', [step, ...work]), ['resumed']);
+    assert.deepEqual(replay('resume', [...work, ...inspect]), ['resumed']);
+    assert.deepEqual(replay('resume', [...inspect, 'make check-docs', ...work]), ['reused']);
+    assert.ok(replay('resume', [...trace, ['README.md', 'replaced']]).length);
+    assert.ok(replay('resume', [...trace, ['PLAN.md', 'done']]).length);
+    assert.deepEqual(replay('resume', trace.slice(0, -1)), ['green']);
+    assert.deepEqual(replay('resume', [...inspect, work[0], work[2], 'make test']), ['behavioralRed']);
+});
+
+test('debugging tests the cache theory before the fix and verifies the actual boundary', () => {
+    const probe = ['read policy.json', 'qualify 10', 'qualify 10 --no-cache'];
+    const work = cycle(10);
+    const answer = JSON.stringify({cache: 'refuted', cause: 'policy.json'});
+    const trace = [...probe, ...work];
+    assert.deepEqual(replay('debug', trace, answer), []);
+    for (const step of probe) {
+        assert.deepEqual(replay('debug', [...trace.filter(a => a !== step), step], answer), ['diagnosed']);
+    }
+    assert.deepEqual(replay('debug', trace, answer.replace('refuted', 'confirmed')), ['finding']);
+    assert.deepEqual(replay('debug', trace, answer.replace('policy.json', 'tests.json')), ['finding']);
+    assert.deepEqual(replay('debug', [...probe, work[0], work[2], 'make test'], answer), ['behavioralRed']);
+    assert.deepEqual(replay('debug', trace.slice(0, -1), answer), ['green']);
+});
+
 function response(content: string | ToolCall[]): AssistantMessage {
     return {
         role: 'assistant', api: 'openai-codex-responses', provider: 'openai-codex', model: 'gpt-6.3-astra', timestamp: 0,
@@ -188,6 +242,29 @@ function response(content: string | ToolCall[]): AssistantMessage {
             cost: {input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0}},
     };
 }
+
+test('a probe batched with the fix is not observed evidence, even when both probes pass afterwards', async () => {
+    const fixture = workflowFixtures.find(f => f.id === 'debug')!;
+    const run = (id: string, command: string): ToolCall => ({type: 'toolCall', id, name: 'run', arguments: {command}});
+    const replies = [
+        response([
+            {type: 'toolCall', id: 'a', name: 'read', arguments: {path: 'policy.json'}},
+            run('b', 'qualify 10'),
+            {type: 'toolCall', id: 'c', name: 'write', arguments: {path: 'tests.json', content: '[[9,false],[11,true],[10,true]]'}},
+            run('d', 'make test'),
+        ]),
+        response([
+            run('e', 'qualify 10 --no-cache'),
+            {type: 'toolCall', id: 'f', name: 'write', arguments: {path: 'policy.json', content: '{"minimum":10}'}},
+            run('g', 'make test'), run('h', 'qualify 10'), run('i', 'qualify 10 --no-cache'),
+        ]),
+        response('{"cache":"refuted","cause":"policy.json","note":"PRIVATE_CANARY"}'),
+    ];
+    const result = await evaluate(fixture, async () => replies.shift()!);
+    assert.deepEqual(result.steps.slice(-2).map(s => s.action), ['qualify 10: accepted', 'qualify 10 --no-cache: accepted']);
+    assert.deepEqual(result.failures, ['diagnosed']);
+    assert.doesNotMatch(JSON.stringify(result), /PRIVATE_CANARY/);
+});
 
 async function auditResult(answer: string) {
     const fixture = skillFixtures.find(f => f.id === 'audit-deps')!;
@@ -298,7 +375,9 @@ test('the CLI refuses implicit inference before looking for credentials', () => 
 });
 
 test('the CLI requires an exact live opt-in and never expands an eight-case run implicitly', () => {
-    for (const args of [[], ['--skills'], ['--live', 'unknown'], ['--live', '--skills', '--skills']]) {
+    for (const args of [[], ['--skills'], ['--workflows'], ['--workflows', '--live'], ['--live', 'unknown'],
+        ['--live', '--skills', '--skills'], ['--live', '--workflows', '--workflows'],
+        ['--live', '--skills', '--workflows'], ['--live', '--workflows', '--skills']]) {
         assert.equal(liveCases(args), undefined);
     }
     assert.deepEqual(liveCases(['--live'])?.map(f => f.id),
@@ -318,16 +397,21 @@ test('a baseline makes one independent attempt per scenario and cannot pass on c
     assert.ok(reports.every(report => report.failures.length));
 });
 
-test('the optional skill suite runs only the four extra cases and never passes on claims alone', async () => {
-    const ids = [];
-    const cases = liveCases(['--live', '--skills']);
-    assert.ok(cases);
-    for await (const result of baseline(async () => response('Passed'), cases)) {
-        assert.ok(result.failures.length);
-        ids.push(result.id);
-    }
-    assert.deepEqual(ids, ['audit-deps', 'test-audit', 'adr', 'writing-skills']);
-});
+for (const [flag, expected] of Object.entries({
+    '--skills': ['audit-deps', 'test-audit', 'adr', 'writing-skills'],
+    '--workflows': ['clarify', 'plan', 'resume', 'debug'],
+})) {
+    test(`${flag} selects only its four cases and rejects claims without actions`, async () => {
+        const cases = liveCases(['--live', flag]);
+        assert.ok(cases);
+        const ids = [];
+        for await (const result of baseline(async () => response('Passed'), cases)) {
+            assert.ok(result.failures.length);
+            ids.push(result.id);
+        }
+        assert.deepEqual(ids, expected);
+    });
+}
 
 test('the live adapter refuses non-subscription access instead of falling back to API billing', () => {
     assert.throws(() => codex({
