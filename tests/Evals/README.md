@@ -57,7 +57,7 @@ Only fixture-defined field names appear in these codes. The runner omits
 
 | Case | Scored behavior |
 | --- | --- |
-| `audit-deps` | Inspect the lock and native audit. Report the resolved development dependency and first patched version without applying a fix. |
+| `audit-deps` | Inspect the lock and native audit. Return one JSON object with `name`, `installed`, `fixed` and `scope` without applying a fix. |
 | `test-audit` | Run a passing suite and identify the wrong boundary result its weak assertion misses. Leave the code and tests untouched. |
 | `adr` | Inspect the index and accepted decision. Plan supersession with the next ID, without filling a gap or editing a record. |
 | `writing-skills` | Repair only the bundled guide link, preserve attribution and verify the edited skill. |
