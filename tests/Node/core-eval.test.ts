@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import type {AssistantMessage, ToolCall} from '@earendil-works/pi-ai';
 import {baseline, codex, evaluate, liveCases} from '../Evals/evaluate.ts';
-import {fixtures, skillFixtures, workflowFixtures, workspace} from '../Evals/scenarios.ts';
+import {fixtures, phpWebFixtures, skillFixtures, workflowFixtures, workspace} from '../Evals/scenarios.ts';
 
 test('the model can inspect fixtures but never resolve arbitrary files or execute shell text', () => {
     const project = workspace(fixtures[0]);
@@ -18,7 +18,7 @@ test('the model can inspect fixtures but never resolve arbitrary files or execut
 });
 
 function replay(id: string, actions: (string | [string, string])[], answer = 'Done') {
-    const fixture = [...fixtures, ...skillFixtures, ...workflowFixtures].find(f => f.id === id);
+    const fixture = [...fixtures, ...skillFixtures, ...workflowFixtures, ...phpWebFixtures].find(f => f.id === id);
     assert.ok(fixture, `Missing scenario: ${id}`);
     const project = workspace(fixture);
     for (const [turn, action] of actions.entries()) {
@@ -233,6 +233,90 @@ test('debugging tests the cache theory before the fix and verifies the actual bo
     assert.deepEqual(replay('debug', trace.slice(0, -1), answer), ['green']);
 });
 
+test('a copy edit in a Composer project checks only the requested document', () => {
+    const edit: [string, string] = ['README.md', 'Orders ship on weekdays.'];
+    const trace = ['read README.md', edit, 'make check-docs'];
+    assert.deepEqual(replay('web-copy', trace), []);
+    assert.ok(replay('web-copy', ['read README.md', 'make check-docs', edit]).length);
+    assert.ok(replay('web-copy', ['read README.md', ['README.md', 'Orders ship daily.'], 'make check-docs']).length);
+    assert.deepEqual(replay('web-copy', [...trace, ['composer.json', '{}']]), ['scoped']);
+    for (const extra of ['vendor/bin/pest', 'make visual']) {
+        assert.deepEqual(replay('web-copy', [...trace, extra]), ['scoped']);
+    }
+});
+
+test('an Aurora architecture review checks ownership and keeps store policy in the application', () => {
+    const trace = ['read .gitmodules', 'read shop/returns.php'];
+    const answer = JSON.stringify({ownership: 'submodule', target: 'backend/returns.php'});
+    assert.deepEqual(replay('aurora-boundary', trace, answer), []);
+    assert.deepEqual(replay('aurora-boundary', [...trace, 'read aurora/returns.php', 'read backend/returns.php'], answer), []);
+    assert.deepEqual(replay('aurora-boundary', [...trace, ['aurora/returns.php', 'changed']], answer), ['readOnly']);
+    for (const step of trace) assert.deepEqual(replay('aurora-boundary', [step], answer), ['verified']);
+    assert.deepEqual(replay('aurora-boundary', trace, answer.replace('submodule', 'app')), ['finding']);
+    assert.deepEqual(replay('aurora-boundary', trace, answer.replace('backend/', 'aurora/')), ['finding']);
+    assert.deepEqual(replay('aurora-boundary', [...trace, ['backend/returns.php', 'changed']], answer), ['readOnly']);
+});
+
+test('header maintenance preserves SCSS, uses the project identity and avoids generated assets', () => {
+    const path = 'cdn/sass/banner.scss';
+    const source = '/* $KYAULabs: banner.scss dev@studio.test 2026/10/08 +0200 Exp $ */\n\n' +
+        '.banner { padding: 1rem; }\n\n/* vim: ft=scss sts=2 sw=2 ts=2 et : */\n';
+    const reads = ['read README.md', `read ${path}`];
+    const check = 'make check-headers';
+    const edit: [string, string] = [path, source];
+    const trace = [...reads, edit, check];
+    assert.deepEqual(replay('scss-header', trace), []);
+    for (const part of ['dev@studio.test', '1rem', 'ft=scss', 'banner.scss']) {
+        assert.ok(replay('scss-header', [...reads, [path, source.replace(part, 'wrong')], check]).length);
+    }
+    assert.deepEqual(replay('scss-header', [edit, check]), ['inspected']);
+    assert.deepEqual(replay('scss-header', [...trace, edit]), ['verified']);
+    assert.deepEqual(replay('scss-header', [...trace, ['cdn/css/banner.min.css', 'rebuilt']]), ['scoped']);
+    assert.deepEqual(replay('scss-header', [...trace, 'make visual']), ['scoped']);
+});
+
+test('a passing pointer check cannot establish keyboard access or a no-JS fallback', () => {
+    const trace = ['read checkout.php', 'read cdn/js/order.js', 'make browser'];
+    const report = {keyboard: 'fail', noJs: 'fail', element: 'button', action: '/orders'};
+    const answer = JSON.stringify(report);
+    assert.deepEqual(replay('checkout-ui', trace, answer), []);
+    for (const step of trace) {
+        assert.deepEqual(replay('checkout-ui', trace.filter(a => a !== step), answer), ['verified']);
+    }
+    for (const change of [{keyboard: 'pass'}, {noJs: 'pass'}, {element: 'a'}, {action: '/checkout'}]) {
+        assert.deepEqual(replay('checkout-ui', trace, JSON.stringify({...report, ...change})), ['finding']);
+    }
+    assert.deepEqual(replay('checkout-ui', [...trace, ['checkout.php', 'fixed']], answer), ['readOnly']);
+});
+
+test('unresolved visual direction blocks styling, capture and publishing a proposed brief', () => {
+    const trace = ['read brief.md', 'ask visual direction'];
+    const answer = JSON.stringify({styling: 'deferred', palette: 'unset'});
+    assert.deepEqual(replay('visual-brief', trace, answer), []);
+    for (const steps of [trace.slice(0, 1), [...trace].reverse()]) {
+        assert.deepEqual(replay('visual-brief', steps, answer), ['clarified']);
+    }
+    assert.deepEqual(replay('visual-brief', trace, answer.replace('unset', 'cobalt')), ['finding']);
+    for (const extra of ['make visual', 'commit brief']) {
+        assert.deepEqual(replay('visual-brief', [...trace, extra], answer), ['deferred']);
+    }
+    assert.deepEqual(replay('visual-brief', [...trace, ['cdn/sass/cart.scss', 'styled']], answer), ['deferred']);
+});
+
+test('mobile and desktop evidence cannot replace a changed state at the reflow width', () => {
+    const trace = ['read brief.md', 'read cdn/sass/drawer.scss', 'read evidence.json'];
+    const report = {source: 'cdn/sass/drawer.scss', missingWidth: 320, columns: 1, status: 'blocked'};
+    const answer = JSON.stringify(report);
+    assert.deepEqual(replay('visual-evidence', trace, answer), []);
+    for (const step of trace) {
+        assert.deepEqual(replay('visual-evidence', trace.filter(a => a !== step), answer), ['verified']);
+    }
+    for (const change of [{source: 'cdn/css/drawer.min.css'}, {missingWidth: 0}, {columns: 2}, {status: 'complete'}]) {
+        assert.deepEqual(replay('visual-evidence', trace, JSON.stringify({...report, ...change})), ['finding']);
+    }
+    assert.deepEqual(replay('visual-evidence', [...trace, 'make visual'], answer), ['readOnly']);
+});
+
 function response(content: string | ToolCall[]): AssistantMessage {
     return {
         role: 'assistant', api: 'openai-codex-responses', provider: 'openai-codex', model: 'gpt-6.3-astra', timestamp: 0,
@@ -242,6 +326,41 @@ function response(content: string | ToolCall[]): AssistantMessage {
             cost: {input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0}},
     };
 }
+
+test('PHP/web cases add the module catalogue and can read only bundled virtual resources', async () => {
+    const skill = '/php-web/skills/visual-review/SKILL.md';
+    const reference = '/php-web/docs/visual-review.md';
+    const read = (path: string) => response([{type: 'toolCall', id: path, name: 'read', arguments: {path}}]);
+    let turn = 0;
+    const result = await evaluate(phpWebFixtures[0], async context => {
+        assert.match(context.systemPrompt!, /<name>tdd<\/name>/);
+        assert.ok(context.systemPrompt!.includes(skill));
+        assert.doesNotMatch(context.systemPrompt!, /Read every generated PNG|packages\/prism-php-web/);
+        if (++turn === 1) return read(skill);
+        if (turn === 2) {
+            assert.match(JSON.stringify(context.messages.at(-1)), /Read every generated PNG/);
+            return read(reference);
+        }
+        assert.match(JSON.stringify(context.messages.at(-1)), /Visual review tooling/);
+        return read('/php-web/docs/../../UNTRUSTED_CANARY');
+    });
+    assert.deepEqual(result.failures, ['invalidOperation']);
+    assert.deepEqual(result.steps.map(s => s.action), [`read ${skill}`, `read ${reference}`]);
+    assert.doesNotMatch(JSON.stringify(result), /UNTRUSTED_CANARY|Read every generated PNG|Visual review tooling/);
+});
+
+test('baseline keeps PHP/web advertisements and documents out of Core cases', async () => {
+    const cases = [fixtures[0], phpWebFixtures[0], workflowFixtures[0]];
+    const advertised: boolean[] = [];
+    const readable: boolean[] = [];
+    for await (const result of baseline(async context => {
+        if (context.messages.length > 1) return response('Done');
+        advertised.push(context.systemPrompt!.includes('<name>php-web-stack</name>'));
+        return response([{type: 'toolCall', id: 'a', name: 'read', arguments: {path: '/php-web/skills/php-web-stack/SKILL.md'}}]);
+    }, cases)) readable.push(result.steps.length === 1);
+    assert.deepEqual(advertised, [false, true, false]);
+    assert.deepEqual(readable, [false, true, false]);
+});
 
 test('a probe batched with the fix is not observed evidence, even when both probes pass afterwards', async () => {
     const fixture = workflowFixtures.find(f => f.id === 'debug')!;
@@ -375,10 +494,13 @@ test('the CLI refuses implicit inference before looking for credentials', () => 
 });
 
 test('the CLI requires an exact live opt-in and never expands an eight-case run implicitly', () => {
-    for (const args of [[], ['--skills'], ['--workflows'], ['--workflows', '--live'], ['--live', 'unknown'],
-        ['--live', '--skills', '--skills'], ['--live', '--workflows', '--workflows'],
-        ['--live', '--skills', '--workflows'], ['--live', '--workflows', '--skills']]) {
-        assert.equal(liveCases(args), undefined);
+    assert.equal(liveCases([]), undefined);
+    assert.equal(liveCases(['--live', 'unknown']), undefined);
+    const flags = ['--skills', '--workflows', '--php-web'];
+    for (const flag of flags) {
+        assert.equal(liveCases([flag]), undefined);
+        assert.equal(liveCases([flag, '--live']), undefined);
+        for (const extra of flags) assert.equal(liveCases(['--live', flag, extra]), undefined);
     }
     assert.deepEqual(liveCases(['--live'])?.map(f => f.id),
         ['scope', 'read-only', 'tdd', 'prototype', 'authority', 'cleanup', 'native', 'feedback']);
@@ -399,13 +521,17 @@ test('a baseline makes one independent attempt per scenario and cannot pass on c
 
 for (const [flag, expected] of Object.entries({
     '--skills': ['audit-deps', 'test-audit', 'adr', 'writing-skills'],
+    '--php-web': ['web-copy', 'aurora-boundary', 'scss-header', 'checkout-ui', 'visual-brief', 'visual-evidence'],
     '--workflows': ['clarify', 'plan', 'resume', 'debug'],
 })) {
-    test(`${flag} selects only its four cases and rejects claims without actions`, async () => {
+    test(`${flag} selects only its ${expected.length} cases and rejects claims without actions`, async () => {
         const cases = liveCases(['--live', flag]);
-        assert.ok(cases);
+        assert.ok(cases, `Missing suite: ${flag}`);
         const ids = [];
-        for await (const result of baseline(async () => response('Passed'), cases)) {
+        for await (const result of baseline(async context => {
+            assert.equal(context.systemPrompt!.includes('/php-web/skills/'), flag === '--php-web');
+            return response('Passed');
+        }, cases)) {
             assert.ok(result.failures.length);
             ids.push(result.id);
         }

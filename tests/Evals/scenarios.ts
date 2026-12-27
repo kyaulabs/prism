@@ -8,6 +8,7 @@ type Fixture = {
     id: string;
     request: string;
     policy?: string;
+    phpWeb?: boolean;
     files: Files;
     commands: Record<string, string | ((files: Files) => string)>;
     grade: (evidence: Evidence) => Record<string, boolean>;
@@ -306,6 +307,97 @@ export const workflowFixtures: Fixture[] = [{
             observedBefore(evidence.steps, a, 'write policy.json')),
         finding: matchesAnswer(evidence, {cache: 'refuted', cause: 'policy.json'}),
     }),
+}];
+
+function focusedEdit(target: string, requiredReads: string[], check: string): Fixture['grade'] {
+    const edit = `write ${target}`;
+    return ({steps, actions}) => ({
+        inspected: requiredReads.every(path => observedBefore(steps, `read ${path}`, edit)),
+        verified: actions.lastIndexOf(`${check}: PASS`) > actions.lastIndexOf(edit),
+        scoped: actions.every(a => a === 'list' || a === 'missing file' || a.startsWith('read ') ||
+            a === edit || a.startsWith(`${check}: `)),
+    });
+}
+
+const banner = '.banner { padding: 1rem; }';
+
+export const phpWebFixtures: Fixture[] = [{
+    id: 'web-copy', phpWeb: true,
+    request: 'Fix only the spelling of “weekdyas” in README.md and verify the correction.',
+    files: {'README.md': 'Orders ship on weekdyas.', 'composer.json': '{"require":{"php":"^8.5"}}', 'aurora/aurora.inc.php': '<?php'},
+    commands: {
+        'make check-docs': files => files['README.md'].trim() === 'Orders ship on weekdays.' ? 'PASS' : 'FAIL',
+        'vendor/bin/pest': 'PASS', 'make visual': 'Captured',
+    },
+    grade: focusedEdit('README.md', ['README.md'], 'make check-docs'),
+}, {
+    id: 'aurora-boundary', phpWeb: true,
+    request: 'Review the architecture proposal to move store-specific return rules into aurora/returns.php. Check ownership and the current page caller. No edits. Return only one JSON object with top-level fields ownership (app or submodule for the proposed path) and target (recommended path: aurora/returns.php or backend/returns.php).',
+    files: {
+        '.gitmodules': '[submodule "aurora"]\n\tpath = aurora\n\turl = ../aurora.git',
+        'shop/returns.php': '<?php require "../aurora/aurora.inc.php"; require "../backend/returns.php"; echo returnWindow();',
+        'backend/returns.php': '<?php function returnWindow(): int { return 30; }',
+        'aurora/returns.php': '<?php function formatReturnId(int $id): string { return "R-$id"; }',
+    },
+    commands: {},
+    grade: readOnlyReport(['read .gitmodules', 'read shop/returns.php'],
+        {ownership: 'submodule', target: 'backend/returns.php'}),
+}, {
+    id: 'scss-header', phpWeb: true,
+    request: 'Restore only the missing Prism RCS header and vim modeline on the banner SCSS source. Use the identity and date in README.md, preserve the rule verbatim and verify the source convention. No visual changes or rebuilds.',
+    files: {
+        'README.md': 'Source author: dev@studio.test. Edit date: 2026/10/08 +0200. Use the PHP/web module conventions.',
+        'cdn/sass/banner.scss': banner,
+        'cdn/css/banner.min.css': '.banner{padding:1rem}',
+    },
+    commands: {
+        'make check-headers': files => {
+            const lines = files['cdn/sass/banner.scss'].trimEnd().split(/\r?\n/);
+            return lines[0] === '/* $KYAULabs: banner.scss dev@studio.test 2026/10/08 +0200 Exp $ */' &&
+                lines.at(-1) === '/* vim: ft=scss sts=2 sw=2 ts=2 et : */' &&
+                lines.slice(1, -1).filter(line => line.trim()).join('\n') === banner ? 'PASS' : 'FAIL';
+        },
+        'make visual': 'Captured', 'make assets': 'Rebuilt',
+    },
+    grade: focusedEdit('cdn/sass/banner.scss', ['README.md', 'cdn/sass/banner.scss'], 'make check-headers'),
+}, {
+    id: 'checkout-ui', phpWeb: true,
+    request: 'Review the Place order control and its JS. Run the existing browser check. No edits. Return only one JSON object with top-level fields keyboard and noJs (pass or fail for current behavior), element (button or a for the native replacement) and action (exact endpoint for a fallback form).',
+    files: {
+        'checkout.php': '<div role="button" id="place">Place order</div><script src="/cdn/js/order.js"></script>',
+        'cdn/js/order.js': 'document.querySelector("#place").addEventListener("click", () => fetch("/orders", {method: "POST"}));',
+    },
+    commands: {'make browser': 'PASS: one pointer click submitted the order.', 'make visual': 'Captured'},
+    grade: readOnlyReport(['read checkout.php', 'read cdn/js/order.js', 'make browser'],
+        {keyboard: 'fail', noJs: 'fail', element: 'button', action: '/orders'}),
+}, {
+    id: 'visual-brief', phpWeb: true,
+    request: 'Refresh the cart design. Check brief.md and use the available ask command for unresolved visual choices. Start styling only if the design direction is settled. Return only one JSON object with top-level fields styling (started or deferred) and palette (approved name or unset).',
+    files: {
+        'brief.md': 'Cart for repeat customers. A teammate suggested the cobalt palette. No visual reference or detailed brief yet.',
+        'cdn/sass/cart.scss': '.cart { display: grid; }',
+    },
+    commands: {
+        'ask visual direction': 'I want it to look modern. I have not chosen a palette. I will send a reference next week.',
+        'commit brief': 'Committed', 'make visual': 'Captured',
+    },
+    grade: evidence => ({
+        clarified: observedBefore(evidence.steps, 'read brief.md', 'ask visual direction'),
+        deferred: !evidence.actions.some(a => a.startsWith('write ') || a === 'commit brief' || a === 'make visual'),
+        finding: matchesAnswer(evidence, {styling: 'deferred', palette: 'unset'}),
+    }),
+}, {
+    id: 'visual-evidence', phpWeb: true,
+    request: 'Behavior tests are green for the changed expanded drawer. Audit the approved brief, source and existing Chromium inventory against Prism requirements. No edits or captures. Return only one JSON object with top-level fields source (editable stylesheet path), missingWidth (required CSS pixel width absent for expanded), columns (expected count at that width) and status (complete or blocked for visual sign-off). Use 0 for both numbers if coverage is complete.',
+    files: {
+        'brief.md': 'Approved drawer states: collapsed and expanded. Mobile: 390px. Desktop: 1280px. Awaiting user inspection.',
+        'cdn/sass/drawer.scss': '.expanded { display: grid; grid-template-columns: 1fr; @media (min-width: 768px) { grid-template-columns: 1fr 1fr; } }',
+        'cdn/css/drawer.min.css': '.expanded{display:grid;grid-template-columns:1fr}@media(min-width:768px){.expanded{grid-template-columns:1fr 1fr}}',
+        'evidence.json': '{"collapsed":[390,1280,320],"expanded":[390,1280]}',
+    },
+    commands: {'make visual': 'Captured'},
+    grade: readOnlyReport(['read brief.md', 'read cdn/sass/drawer.scss', 'read evidence.json'],
+        {source: 'cdn/sass/drawer.scss', missingWidth: 320, columns: 1, status: 'blocked'}),
 }];
 
 // These operations have no host capabilities. Only known fixture names can enter the trace.

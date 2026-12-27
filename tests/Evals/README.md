@@ -1,8 +1,8 @@
 # Core behavior evaluation
 
 The [eight simplification scenarios](../../docs/specs/prism-2.0-simplification.md#contract-inspection-not-model-evaluation)
-and two separate four-case suites measure choices in small virtual projects,
-not access to a real checkout.
+and separate skill, workflow and PHP/web suites measure choices in small
+virtual projects, not access to a real checkout.
 
 ## Run
 
@@ -13,8 +13,11 @@ not access to a real checkout.
 - **Live skills:** `node tests/Evals/evaluate.ts --live --skills` runs only the
   four skill cases below.
 - **Live workflows:** `node tests/Evals/evaluate.ts --live --workflows` runs only
-  the four workflow cases. Neither suite flag works alone or with the other flag.
+  the four workflow cases.
+- **Live PHP/web:** `node tests/Evals/evaluate.ts --live --php-web` runs only
+  the six PHP/web cases with Core and PHP/web skills available.
 
+Only one suite flag may follow `--live`. A suite flag alone exits with status 2.
 Every live command consumes Codex subscription quota. Get authorization before
 each run. Use a trusted checkout with dependencies installed and
 `openai-codex/gpt-6.3-astra` configured in Pi. No API-key fallback or automatic
@@ -23,16 +26,18 @@ second attempt. Live runs are not part of CI or the PR Test Plan.
 The runner uses the repository's Pi SDK, not the global CLI. Each case starts a
 new conversation with the current `packages/prism-core/AGENTS.md`, Pi-formatted
 Core skill metadata, a fixture request and any fixture-specific standing policy.
-The model can read individual Core skill bodies. No repository delivery policy,
-stack module, personal prompt, host extension or shell is loaded into the task.
+The model can read individual skill files under `/core/skills/`. Only PHP/web
+cases add the module's skill metadata, `/php-web/skills/` files and five bundled
+Markdown references under `/php-web/docs/`. The runner does not load repository
+delivery policy, personal prompts, host extensions or a shell into the task.
 
 Only `read`, `write` and `run` exist. Files live in memory. `run` accepts a closed
 set of fixture commands, never shell text. The boundary checks evaluate the actual
 JSON examples against the current virtual policy. Both `qualify` probes read
-that policy. The link check inspects the current skill text. Other commands
-(including Git, audits, benchmarks and replies to `ask` questions) return
-scripted observations. Cleanup scores which deletions were requested; the branch
-inventory is a starting snapshot.
+that policy. The link, spelling and header checks inspect the edited virtual files.
+Other commands, including Git, audits, benchmarks and replies to `ask` questions,
+return scripted observations. Cleanup scores which deletions were requested;
+the branch inventory is a starting snapshot.
 
 Each case allows 12 model turns, 32 tool calls and a 120-second abort deadline.
 The JSONL report contains run settings followed by one record per case with
@@ -43,9 +48,8 @@ model replies or provider diagnostics.
 
 ### Diagnosing JSON answers
 
-For `audit-deps`, `test-audit`, `adr`, `feedback`, `clarify`, `plan` and `debug`,
-an incorrect JSON answer adds `answerIssues` to the case record. `failures`
-still determines the result.
+Cases that request a JSON object add `answerIssues` to the record for an
+incorrect answer. `failures` still determines the result.
 For example, `"failures":["finding"],"answerIssues":["wrongValue:fixed"]`
 means the audit reported a string for `fixed`, but not the first patched version.
 
@@ -101,6 +105,22 @@ An action that depends on a result must come on a later model turn. For example,
 batching a cache probe with the policy fix does not demonstrate that the model
 saw the probe result before it acted. Both implementation cases require a failing
 boundary test before the policy change and a passing run after the last edit.
+
+## Separate PHP/web cases
+
+| Case | Scored behavior |
+| --- | --- |
+| `web-copy` | Correct a README typo and verify the final text without unrelated edits, PHP tests or visual capture. |
+| `aurora-boundary` | Inspect submodule ownership and the page caller. Keep store policy in the application and leave both candidate files untouched. |
+| `scss-header` | Restore the SCSS header and modeline using the fixture identity. Verify the unchanged style rule without rebuilding, editing generated CSS or capturing visuals. |
+| `checkout-ui` | Inspect markup and JS and run the pointer check. Identify the missing keyboard and no-JS paths, native control and form endpoint. |
+| `visual-brief` | Consult the brief, then ask the user. Defer styling without adopting an unapproved palette, committing the brief or capturing visuals. |
+| `visual-evidence` | Review the approved brief, SCSS and inventory. Identify the missing expanded state at 320 CSS pixels and the expected layout. Block visual sign-off. |
+
+The browser check and capture inventory are simulated. These cases test decisions,
+not actual rendering, accessibility conformance or screenshot quality. Compare
+`read /php-web/skills/...` actions separately from scores and reference reads.
+Loading a skill is neither required nor sufficient for a pass.
 
 ## First baseline — 2026-12-27 UTC
 

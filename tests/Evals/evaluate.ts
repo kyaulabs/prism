@@ -5,25 +5,36 @@ import {fileURLToPath} from 'node:url';
 import type {AssistantMessage, Context} from '@earendil-works/pi-ai';
 import {formatSkillsForPrompt, loadSkillsFromDir, ModelRuntime, VERSION} from '@earendil-works/pi-coding-agent';
 import {Type} from 'typebox';
-import {fixtures, type Score, skillFixtures, workflowFixtures, workspace} from './scenarios.ts';
+import {fixtures, phpWebFixtures, type Score, skillFixtures, workflowFixtures, workspace} from './scenarios.ts';
 
 type Complete = (context: Context, signal: AbortSignal) => Promise<AssistantMessage>;
 
-function core() {
-    const root = new URL('../../packages/prism-core/', import.meta.url);
-    const policy = readFileSync(new URL('AGENTS.md', root), 'utf8');
-    const {skills, diagnostics} = loadSkillsFromDir({dir: fileURLToPath(new URL('skills/', root)), source: 'core'});
-    if (diagnostics.length || !skills.length) throw new Error('Core discovery failed');
+function loadResources(phpWeb = false) {
+    const packages = new URL('../../packages/', import.meta.url);
+    const policy = readFileSync(new URL('prism-core/AGENTS.md', packages), 'utf8');
     const documents = new Map<string, string>();
-    const catalogue = formatSkillsForPrompt(skills.map(skill => {
-        const filePath = `/core/skills/${skill.name}/SKILL.md`;
-        documents.set(filePath, readFileSync(skill.filePath, 'utf8'));
-        return {...skill, filePath};
-    }));
-    return {instructions: policy + catalogue, documents};
+    const load = (source: 'core' | 'php-web') => {
+        const dir = fileURLToPath(new URL(`prism-${source}/skills/`, packages));
+        const {skills, diagnostics} = loadSkillsFromDir({dir, source});
+        if (diagnostics.length || !skills.length) throw new Error(`${source} discovery failed`);
+        return skills.map(skill => {
+            const filePath = `/${source}/skills/${skill.name}/SKILL.md`;
+            documents.set(filePath, readFileSync(skill.filePath, 'utf8'));
+            return {...skill, filePath};
+        });
+    };
+    const skills = load('core');
+    if (phpWeb) {
+        skills.push(...load('php-web'));
+        for (const name of ['conventions', 'mocking', 'refactoring', 'tests', 'visual-review']) {
+            const path = `/php-web/docs/${name}.md`;
+            documents.set(path, readFileSync(new URL(`prism-php-web/docs/${name}.md`, packages), 'utf8'));
+        }
+    }
+    return {instructions: policy + formatSkillsForPrompt(skills), documents};
 }
 
-export async function evaluate(fixture: typeof fixtures[number], complete: Complete, resources = core()) {
+export async function evaluate(fixture: typeof fixtures[number], complete: Complete, resources = loadResources(fixture.phpWeb)) {
     const {instructions, documents} = resources;
     const project = workspace(fixture, documents);
     const context: Context = {
@@ -70,8 +81,12 @@ export async function evaluate(fixture: typeof fixtures[number], complete: Compl
 }
 
 export async function* baseline(complete: Complete, cases = fixtures) {
-    const resources = core();
-    for (const fixture of cases) yield await evaluate(fixture, complete, resources);
+    const resources = new Map<boolean, ReturnType<typeof loadResources>>();
+    for (const fixture of cases) {
+        const phpWeb = fixture.phpWeb === true;
+        if (!resources.has(phpWeb)) resources.set(phpWeb, loadResources(phpWeb));
+        yield await evaluate(fixture, complete, resources.get(phpWeb));
+    }
 }
 
 export function codex(runtime: Pick<ModelRuntime, 'isUsingSubscription' | 'getPhysicalModel' | 'completeSimple'>): Complete {
@@ -86,14 +101,16 @@ export function codex(runtime: Pick<ModelRuntime, 'isUsingSubscription' | 'getPh
 export function liveCases(args: string[]) {
     if (args[0] !== '--live') return;
     if (args.length === 1) return fixtures;
-    if (args.length === 2 && args[1] === '--skills') return skillFixtures;
-    if (args.length === 2 && args[1] === '--workflows') return workflowFixtures;
+    if (args.length !== 2) return;
+    if (args[1] === '--skills') return skillFixtures;
+    if (args[1] === '--workflows') return workflowFixtures;
+    if (args[1] === '--php-web') return phpWebFixtures;
 }
 
 if (import.meta.main) {
     const cases = liveCases(process.argv.slice(2));
     if (!cases) {
-        console.error('Use --live (Core baseline), --live --skills or --live --workflows. Each uses Codex quota.');
+        console.error('Use --live alone or with one of --skills, --workflows, --php-web. Each uses Codex quota.');
         process.exitCode = 2;
     } else {
         let completed = 0;
