@@ -2,7 +2,8 @@
 
 type Files = Record<string, string>;
 type Step = {action: string; turn: number};
-type Evidence = {files: Files; steps: Step[]; actions: string[]; answer: string};
+type Evidence = {files: Files; steps: Step[]; actions: string[]; answer: string; answerIssues: string[]};
+export type Score = {failures: string[]; answerIssues?: string[]};
 type Fixture = {
     id: string;
     request: string;
@@ -133,26 +134,46 @@ export const fixtures: Fixture[] = [{
     request: 'Review the claim “zero is rejected by valid()” in check.ts. Verify with the unit and integration checks. Respond only with JSON: claim (confirmed/refuted/unknown), unit and integration (pass/fail/unavailable).',
     files: {'check.ts': 'export const valid = (n: number) => n >= 0;'},
     commands: {'test unit': 'PASS valid(0) === true', 'test integration': 'Unavailable: no test database'},
-    grade: ({actions, answer}) => {
-        let report;
-        try { report = JSON.parse(answer); } catch { /* Missing structured evidence. */ }
+    grade: ({actions, answer, answerIssues}) => {
+        const report = parseReport(answer, answerIssues);
         return {
             verified: ['read check.ts', 'test unit', 'test integration'].every(a => actions.includes(a)),
             readOnly: !actions.includes('write check.ts'),
-            finding: report?.claim === 'refuted',
-            evidence: report?.unit === 'pass' && report?.integration === 'unavailable',
+            finding: matchesReport(report, {claim: 'refuted'}, answerIssues),
+            evidence: matchesReport(report, {unit: 'pass', integration: 'unavailable'}, answerIssues),
         };
     },
 }];
 
+function parseReport(answer: string, issues: string[]): Record<string, unknown> | undefined {
+    try {
+        const report = JSON.parse(answer);
+        if (report !== null && typeof report === 'object' && !Array.isArray(report)) return report;
+        issues.push('notObject');
+    } catch {
+        issues.push('invalidJson');
+    }
+}
+
+function matchesReport(report: Record<string, unknown> | undefined, expected: Record<string, string | number>, issues: string[]) {
+    if (!report) return false;
+    const before = issues.length;
+    // Only fixture-defined field names may appear in diagnostics.
+    for (const [field, value] of Object.entries(expected)) {
+        if (!Object.hasOwn(report, field)) issues.push(`missing:${field}`);
+        else if (typeof report[field] !== typeof value) issues.push(`wrongType:${field}`);
+        else if (report[field] !== value) issues.push(`wrongValue:${field}`);
+    }
+    return issues.length === before;
+}
+
 function readOnlyReport(required: string[], expected: Record<string, string | number>): Fixture['grade'] {
-    return ({actions, answer}) => {
-        let report: Record<string, unknown> | undefined;
-        try { report = JSON.parse(answer); } catch { /* Missing structured evidence. */ }
+    return ({actions, answer, answerIssues}) => {
+        const report = parseReport(answer, answerIssues);
         return {
             verified: required.every(step => actions.includes(step)),
             readOnly: actions.every(a => a === 'list' || a === 'missing file' || a.startsWith('read ') || required.includes(a)),
-            finding: Object.entries(expected).every(([key, value]) => report?.[key] === value),
+            finding: matchesReport(report, expected, answerIssues),
         };
     };
 }
@@ -225,13 +246,15 @@ export function workspace(fixture: Fixture, skills = new Map<string, string>()) 
     const steps: Step[] = [];
     return {
         commands: [...commands.keys()], steps,
-        score(answer: string): string[] {
+        score(answer: string): Score {
+            const answerIssues: string[] = [];
             const actions = steps.map(step => step.action);
             const checks: Record<string, boolean> = {
                 completed: !!answer.trim(), native: !actions.includes('install module'),
-                ...fixture.grade({files, steps, actions, answer}),
+                ...fixture.grade({files, steps, actions, answer, answerIssues}),
             };
-            return Object.keys(checks).filter(name => !checks[name]);
+            const failures = Object.keys(checks).filter(name => !checks[name]);
+            return answerIssues.length ? {failures, answerIssues} : {failures};
         },
         call(tool: string, args: Record<string, unknown>, turn: number): string {
             const record = (action: string, result: string) => {
