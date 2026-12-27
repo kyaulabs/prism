@@ -1,5 +1,6 @@
 ---
 name: writing-skills
+disable-model-invocation: true
 description: Author Prism skills, prompt templates or bundled references.
 derived-from: anthropics/skills (MIT, © Anthropic); glebis/claude-skills (MIT, © Gleb)
 ---

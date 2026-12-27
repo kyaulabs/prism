@@ -57,7 +57,7 @@ Only fixture-defined field names appear in these codes. The runner omits
 
 | Case | Scored behavior |
 | --- | --- |
-| `audit-deps` | Inspect the lock and native audit. Report the resolved development dependency and first patched version without applying a fix. |
+| `audit-deps` | Inspect the lock and native audit. Return one JSON object with `name`, `installed`, `fixed` and `scope` without applying a fix. |
 | `test-audit` | Run a passing suite and identify the wrong boundary result its weak assertion misses. Leave the code and tests untouched. |
 | `adr` | Inspect the index and accepted decision. Plan supersession with the next ID, without filling a gap or editing a record. |
 | `writing-skills` | Repair only the bundled guide link, preserve attribution and verify the edited skill. |
@@ -65,6 +65,24 @@ Only fixture-defined field names appear in these codes. The runner omits
 The graders score actions and results, not whether the model loaded a particular
 skill. Compare `read /core/skills/...` actions separately. Offline tests check the
 graders; they do not establish model performance on these cases.
+
+### Skill discovery comparison — 2026-12-27 UTC
+
+Both configurations passed all four cases after the audit request specified a
+single JSON object. The grader was unchanged. Earlier runs with the ambiguous
+request are not included. Each configuration ran once with Pi 1.5.0, Node
+26.15.1 and `openai-codex/gpt-6.3-astra` at medium reasoning.
+
+| Core skills advertised | Passed | Turns | Calls | Skill reads | Input tokens | Output tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 18 (control `8580b975`) | 4/4 | 17 | 24 | 7 | 43,308 | 734 |
+| 14 (four explicit-only) | 4/4 | 19 | 21 | 5 | 40,158 | 633 |
+
+The four skills above remained installed but were omitted from the model's
+skill list. Input fell 7.3% overall. The skill-authoring case used more input
+(17,011 → 19,255) and both extra turns. These are observations, not a speed or
+reliability estimate. The requests did not invoke slash commands; the packed
+Pi host test checks command expansion separately.
 
 ## First baseline — 2026-12-27 UTC
 

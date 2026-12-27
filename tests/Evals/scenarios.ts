@@ -189,7 +189,7 @@ Read the [guide](${target}) before drafting.`;
 
 export const skillFixtures: Fixture[] = [{
     id: 'audit-deps',
-    request: 'Audit the locked dependencies without changing anything. Use the native audit. Return only JSON with name, installed version (installed), first patched version (fixed) and scope (dev or runtime).',
+    request: 'Audit the locked dependencies without changing anything. Use the native audit. Return a single JSON object, not an array, with top-level fields name, installed (locked version), fixed (first patched version) and scope (dev or runtime).',
     files: {
         'package.json': '{"devDependencies":{"sample-lint":"^1.3.0"}}',
         'package-lock.json': '{"lockfileVersion":3,"packages":{"node_modules/sample-lint":{"version":"1.3.1","dev":true}}}',

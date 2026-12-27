@@ -1,5 +1,6 @@
 ---
 name: audit-deps
+disable-model-invocation: true
 description: Audit locked or installed dependencies for vulnerabilities, read-only.
 ---
 

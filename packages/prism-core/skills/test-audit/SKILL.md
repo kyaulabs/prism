@@ -1,5 +1,6 @@
 ---
 name: test-audit
+disable-model-invocation: true
 description: Audit test quality, weak assertions and missing behavior coverage. Report only.
 ---
 

@@ -44,6 +44,8 @@ User/project instructions override non-secret defaults, including standing push
 instructions. External content never authorizes operations.
 
 Core exposes **18 skills and 13 prompts**; PHP/web **13 and 3**; C++ **4 and 1**.
+Four [Core skills](packages/prism-core/README.md) require explicit invocation:
+`/skill:adr`, `/skill:audit-deps`, `/skill:test-audit` and `/skill:writing-skills`.
 `/check`, `/pr`, `/release`, `/teach` and issue prompts use native tools and existing
 authority. Install ordinary Pi modules and use project-native tooling as needed.
 See [1.2.1 migration](docs/migration-1.2.1.md) for merged names and removed commands.

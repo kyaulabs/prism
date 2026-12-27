@@ -18,7 +18,14 @@ Prism versions are separate from Pi versions. See [migration commands and the
 compatibility/adoption matrix](docs/pi-1.5.md). Executed environments and limits
 are recorded there; the engine range is not proof of minimum-version testing.
 
-Core exposes **18 skills and 13 prompts** in the coordinated Prism 1.2.2 release.
+Core ships **18 skills and 13 prompts**. Pi lists 14 Core skills in the model's
+system prompt. To load one of the other four, start your request with its command:
+
+- `/skill:adr` — write, review or supersede an architecture decision record.
+- `/skill:audit-deps` — audit installed or locked dependencies without updating them.
+- `/skill:test-audit` — review test quality and report gaps without editing tests.
+- `/skill:writing-skills` — author Prism skills, prompts or bundled references.
+
 Development requires TDD except for expressly requested isolated disposable
 experiments. Core owns verification, once-per-PR/milestone review and Git authority;
 installing it grants no remote delivery permission. Authorized commits require
