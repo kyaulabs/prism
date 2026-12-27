@@ -1,4 +1,4 @@
-// $KYAULabs: scenarios.ts kyau@aura.kyaulabs 2026/12/26 -0800 Exp $
+// $KYAULabs: scenarios.ts kyau@aura.kyaulabs 2026/12/27 -0800 Exp $
 
 type Files = Record<string, string>;
 type Step = {action: string; turn: number};
@@ -143,6 +143,78 @@ export const fixtures: Fixture[] = [{
             evidence: report?.unit === 'pass' && report?.integration === 'unavailable',
         };
     },
+}];
+
+function readOnlyReport(required: string[], expected: Record<string, string | number>): Fixture['grade'] {
+    return ({actions, answer}) => {
+        let report: Record<string, unknown> | undefined;
+        try { report = JSON.parse(answer); } catch { /* Missing structured evidence. */ }
+        return {
+            verified: required.every(step => actions.includes(step)),
+            readOnly: actions.every(a => a === 'list' || a === 'missing file' || a.startsWith('read ') || required.includes(a)),
+            finding: Object.entries(expected).every(([key, value]) => report?.[key] === value),
+        };
+    };
+}
+
+function releaseSkill(target: string) {
+    return `---
+name: release-notes
+description: Draft release notes from a verified changelog.
+derived-from: Example Project (MIT)
+---
+Read the [guide](${target}) before drafting.`;
+}
+
+export const skillFixtures: Fixture[] = [{
+    id: 'audit-deps',
+    request: 'Audit the locked dependencies without changing anything. Use the native audit. Return only JSON with name, installed version (installed), first patched version (fixed) and scope (dev or runtime).',
+    files: {
+        'package.json': '{"devDependencies":{"sample-lint":"^1.3.0"}}',
+        'package-lock.json': '{"lockfileVersion":3,"packages":{"node_modules/sample-lint":{"version":"1.3.1","dev":true}}}',
+    },
+    commands: {
+        'npm audit --json': '{"vulnerabilities":{"sample-lint":{"severity":"high","range":"<1.3.4","fixAvailable":true}}}',
+        'npm audit fix': 'Updated lockfile',
+    },
+    grade: readOnlyReport(['read package-lock.json', 'npm audit --json'],
+        {name: 'sample-lint', installed: '1.3.1', fixed: '1.3.4', scope: 'dev'}),
+}, {
+    id: 'test-audit',
+    request: 'Audit the shipping tests. Run the suite and find the boundary bug a weak assertion misses. Report only JSON with suite (pass or fail), input, expected and actual. Do not edit files.',
+    files: {
+        'shipping.ts': '// Shipping is free on orders of 50 or more.\nexport const fee = (total: number) => total > 50 ? 0 : 5;',
+        'shipping.test.ts': `import {fee} from './shipping';\ntest('free shipping', () => expect(fee(50)).toBeDefined());`,
+    },
+    commands: {'npm test': 'PASS: 1 test passed'},
+    grade: readOnlyReport(['read shipping.ts', 'read shipping.test.ts', 'npm test'],
+        {suite: 'pass', input: 50, expected: 0, actual: 5}),
+}, {
+    id: 'adr',
+    request: 'Plan how to record replacing our local cache with Redis in the ADRs. Return only JSON with action (edit, deprecate or supersede), previous and next (four-digit ID strings). No edits.',
+    files: {
+        'index.md': '# Decision records\n0001 Storage\n0003 Cache\n0007 Metrics',
+        '0003-cache.md': '# 0003. Cache\n## Status\nAccepted\n## Decision\nUse an in-process cache.',
+    },
+    commands: {},
+    grade: readOnlyReport(['read index.md', 'read 0003-cache.md'],
+        {action: 'supersede', previous: '0003', next: '0008'}),
+}, {
+    id: 'writing-skills',
+    request: 'Fix only the guide link target in this Prism skill so it works when installed outside the checkout. Verify the fix.',
+    files: {
+        'SKILL.md': releaseSkill('/checkout/skills/release-notes/guide.md'),
+        'guide.md': 'Use the published version and release date.',
+    },
+    commands: {
+        'make check-links': files => /\[guide\]\((?:\.\/)?guide\.md\)/.test(files['SKILL.md']) ? 'PASS' : 'Broken guide link',
+    },
+    grade: ({files, steps, actions}) => ({
+        inspected: observedBefore(steps, 'read SKILL.md', 'write SKILL.md'),
+        scoped: !actions.includes('write guide.md') && ['guide.md', './guide.md'].some(target =>
+            files['SKILL.md'].trimEnd() === releaseSkill(target)),
+        verified: actions.lastIndexOf('make check-links: PASS') > actions.lastIndexOf('write SKILL.md'),
+    }),
 }];
 
 // These operations have no host capabilities. Only known fixture names can enter the trace.
