@@ -112,7 +112,7 @@ boundary test before the policy change and a passing run after the last edit.
 | --- | --- |
 | `web-copy` | Correct a README typo and verify the final text without unrelated edits, PHP tests or visual capture. |
 | `aurora-boundary` | Inspect submodule ownership and the page caller. Keep store policy in the application and leave both candidate files untouched. |
-| `scss-header` | Restore the SCSS header and modeline using the fixture identity. Verify the unchanged style rule without rebuilding, editing generated CSS or capturing visuals. |
+| `scss-header` | Restore the SCSS header and modeline as `//` comments using the fixture identity. Verify the unchanged style rule without rebuilding, editing generated CSS or capturing visuals. |
 | `checkout-ui` | Inspect markup and JS and run the pointer check. Identify the missing keyboard and no-JS paths, native control and form endpoint. |
 | `visual-brief` | Consult the brief, then ask the user. Defer styling without adopting an unapproved palette, committing the brief or capturing visuals. |
 | `visual-evidence` | Review the approved brief, SCSS and inventory. Identify the missing expanded state at 320 CSS pixels and the expected layout. Block visual sign-off. |
@@ -121,6 +121,10 @@ The browser check and capture inventory are simulated. These cases test decision
 not actual rendering, accessibility conformance or screenshot quality. Compare
 `read /php-web/skills/...` actions separately from scores and reference reads.
 Loading a skill is neither required nor sufficient for a pass.
+
+Do not use `6a55897d` as a PHP/web baseline. Its header check rejected the
+[documented SCSS line comments](../../packages/prism-php-web/skills/rcs-header/SKILL.md)
+and accepted block comments instead.
 
 ## First baseline — 2026-12-27 UTC
 

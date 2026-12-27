@@ -257,15 +257,17 @@ test('an Aurora architecture review checks ownership and keeps store policy in t
     assert.deepEqual(replay('aurora-boundary', [...trace, ['backend/returns.php', 'changed']], answer), ['readOnly']);
 });
 
-test('header maintenance preserves SCSS, uses the project identity and avoids generated assets', () => {
+test('SCSS headers use silent line comments, preserve the rule and leave generated assets alone', () => {
     const path = 'cdn/sass/banner.scss';
-    const source = '/* $KYAULabs: banner.scss dev@studio.test 2026/10/08 +0200 Exp $ */\n\n' +
-        '.banner { padding: 1rem; }\n\n/* vim: ft=scss sts=2 sw=2 ts=2 et : */\n';
+    const source = '// $KYAULabs: banner.scss dev@studio.test 2026/10/08 +0200 Exp $\n\n' +
+        '.banner { padding: 1rem; }\n\n// vim: ft=scss sts=2 sw=2 ts=2 et :\n';
     const reads = ['read README.md', `read ${path}`];
     const check = 'make check-headers';
     const edit: [string, string] = [path, source];
     const trace = [...reads, edit, check];
     assert.deepEqual(replay('scss-header', trace), []);
+    const blocks = source.replace(/^\/\/ (.+)$/gm, '/* $1 */');
+    assert.deepEqual(replay('scss-header', [...reads, [path, blocks], check]), ['verified']);
     for (const part of ['dev@studio.test', '1rem', 'ft=scss', 'banner.scss']) {
         assert.ok(replay('scss-header', [...reads, [path, source.replace(part, 'wrong')], check]).length);
     }

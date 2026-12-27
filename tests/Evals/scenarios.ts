@@ -353,8 +353,8 @@ export const phpWebFixtures: Fixture[] = [{
     commands: {
         'make check-headers': files => {
             const lines = files['cdn/sass/banner.scss'].trimEnd().split(/\r?\n/);
-            return lines[0] === '/* $KYAULabs: banner.scss dev@studio.test 2026/10/08 +0200 Exp $ */' &&
-                lines.at(-1) === '/* vim: ft=scss sts=2 sw=2 ts=2 et : */' &&
+            return lines[0] === '// $KYAULabs: banner.scss dev@studio.test 2026/10/08 +0200 Exp $' &&
+                lines.at(-1) === '// vim: ft=scss sts=2 sw=2 ts=2 et :' &&
                 lines.slice(1, -1).filter(line => line.trim()).join('\n') === banner ? 'PASS' : 'FAIL';
         },
         'make visual': 'Captured', 'make assets': 'Rebuilt',
