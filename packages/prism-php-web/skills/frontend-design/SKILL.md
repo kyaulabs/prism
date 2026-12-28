@@ -1,6 +1,6 @@
 ---
 name: frontend-design
-description: Use when creating or reviewing a frontend visual language. Elicits and persists the user-authored visual brief, recommends non-aesthetic quality standards, and gates visual work on explicit user direction and Chromium evidence.
+description: Create or review a visual language. Require a user-authored brief before styling.
 metadata:
   prism.frontend-skill-order: "10"
 ---
