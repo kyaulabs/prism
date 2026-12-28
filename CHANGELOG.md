@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.\
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines
 and [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for versioning adherance.
 
+## [1.3.0](https://github.com/kyaulabs/prism/releases/tag/v1.3.0) — 2026-12-28
+
+- **Skill discovery:** all 35 skills and 17 prompts remain installed across the
+  three packages. Pi now advertises 14 of 18 Core skills. Start a request with
+  `/skill:adr`, `/skill:audit-deps`, `/skill:test-audit` or `/skill:writing-skills`
+  to load one of the four specialized skills.
+- Shorten Core policy and skill descriptions, including five PHP/web frontend
+  descriptions. Core policy and advertised metadata fell from 10,536 to 6,486
+  bytes (38.4%) at evaluator paths. C++ guidance is unchanged.
+- Fix `web_search` so DuckDuckGo pages with no matches return zero results
+  instead of a false block. Report genuine provider blocks without quoting
+  the search or response.
+- Add 22 behavioral evaluation cases in four suites. Scripted checks run in CI;
+  live comparisons require explicit approval. Update four development-only
+  Composer dependencies to resolve six advisories.
+- **Upgrade:** after updating Core, run its `scripts/install-global.sh` to refresh
+  the managed `AGENTS.md` block, then reload or restart Pi. The tested Pi host
+  remains 1.5.0. GitHub publication does not publish the three npm packages.
+
 ## [1.2.2](https://github.com/kyaulabs/prism/releases/tag/v1.2.2) — 2026-11-04
 
 - Correct the rolling security support policy and PHP edit-time header ownership;
