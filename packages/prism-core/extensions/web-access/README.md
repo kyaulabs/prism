@@ -8,6 +8,10 @@ SearXNG, then direct DuckDuckGo. Direct fetch retains public-network, DNS-pinnin
 and redirect restrictions. Pi's native MCP support is not itself a public-web
 search backend.
 
+Direct search and readable fetch parse HTML in a detached document with
+jsdom's `DOMParser`. Parsing does not run scripts or fetch subresources.
+Core loads jsdom only when it first needs to parse HTML.
+
 ## Structured values (Pi 1.5)
 
 The [current compatibility guide](../../docs/pi-1.5.md) records real-host input
