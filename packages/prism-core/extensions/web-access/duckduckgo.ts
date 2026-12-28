@@ -1,7 +1,7 @@
-// $KYAULabs: duckduckgo.ts kyau@aura.kyaulabs 2026/12/26 -0800 Exp $
+// $KYAULabs: duckduckgo.ts kyau@aura.kyaulabs 2026/12/27 -0800 Exp $
 
-import {parseHTML} from 'linkedom';
 import {WebAccessError} from './errors.ts';
+import {parseHTML} from './html.ts';
 import {
     requestPublicText as defaultRequestPublicText,
     type RequestTextOptions,
@@ -52,7 +52,7 @@ function resultUrl(value: string): string {
 export function parseDuckDuckGoHtml(html: string, input: SearchParams): SearchResult[] {
     const params = validateSearchParams(input);
     try {
-        const {document} = parseHTML(html);
+        const document = parseHTML(html);
         const parsed: SearchResult[] = [];
         for (const entry of document.querySelectorAll('.result')) {
             const anchor = entry.querySelector('.result__a');

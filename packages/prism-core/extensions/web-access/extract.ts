@@ -1,9 +1,9 @@
-// $KYAULabs: extract.ts kyau@aura.kyaulabs 2026/08/26 -0700 Exp $
+// $KYAULabs: extract.ts kyau@aura.kyaulabs 2026/12/27 -0800 Exp $
 
 import {Readability} from '@mozilla/readability';
-import {parseHTML} from 'linkedom';
 import TurndownService from 'turndown';
 import {WebAccessError} from './errors.ts';
+import {parseHTML} from './html.ts';
 import type {TextResponse} from './http.ts';
 
 export interface ReadableContent {
@@ -43,13 +43,13 @@ export function extractReadable(response: TextResponse): ReadableContent {
         throw new WebAccessError('WEB_ACCESS_EXTRACTION_FAILED', 'readable extraction failed');
     }
     try {
-        const {document} = parseHTML(response.body);
+        const document = parseHTML(response.body);
         const title = document.title.trim();
         for (const element of document.querySelectorAll('script, style, noscript, template')) {
             element.remove();
         }
-        normalizeLinks(document as unknown as Document, response.finalUrl);
-        const article = new Readability(document as unknown as Document, {charThreshold: 1}).parse();
+        normalizeLinks(document, response.finalUrl);
+        const article = new Readability(document, {charThreshold: 1}).parse();
         if (!article?.content || !article.textContent?.trim()) throw new Error();
         const turndown = new TurndownService({
             bulletListMarker: '-',
