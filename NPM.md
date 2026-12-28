@@ -8,13 +8,14 @@ Core runtime dependencies are limited to web extraction. Pi host APIs are peer
 dependencies; development test tooling lives in the root manifest. PHP/web
 project tools use native Composer/npm commands within task scope. C++
 ships only skills/prompts/references; native compiler/build tools remain project-owned.
-The coordinated 1.2.2 release is separate from the Pi 1.5.0 host; GitHub release
-publication does not imply npm publication. It corrects guidance and packaged
-references while retaining the breaking resource-surface change introduced in
-1.2.1: Core 18 skills/13 prompts, PHP/web 13/3 and C++ 4/1. See
-[1.2.1 migration](docs/migration-1.2.1.md). Preserve coordinated versions and host-peer
-boundaries. Registry publication remains manual; verify current release conditions
-rather than reusing historical release evidence.
+
+Prism 1.3.0 retains the [1.2.1 resource set](docs/migration-1.2.1.md): Core 18
+skills/13 prompts, PHP/web 13/3 and C++ 4/1. Pi now advertises 14 Core skills.
+Start requests for the other four with `/skill:adr`, `/skill:audit-deps`,
+`/skill:test-audit` or `/skill:writing-skills`. After updating Core, run its
+`scripts/install-global.sh` to refresh the managed `AGENTS.md` block, then
+reload or restart Pi. Package updates alone do not refresh copied context.
+The tested Pi host remains 1.5.0; preserve its peer dependency boundaries.
 
 Before an authorized publication, run the project tests and inspect `npm pack
 --dry-run` for each selected package. Update versions for the actual compatibility
