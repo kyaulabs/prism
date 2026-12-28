@@ -1,6 +1,6 @@
 ---
 name: architect
-description: Use to evaluate architecture choices or scoped structural findings against actual code, callers and constraints.
+description: Compare architecture options or assess structural findings against real callers.
 ---
 
 # Architecture
@@ -26,6 +26,6 @@ repairs from optional redesign. Avoid universal scoring gates, automatic ADR/RFC
 escalation, or splitting a module merely because its description contains “and”.
 
 Read [design guidance](../../docs/design.md), resolved from this skill directory,
-when deeper interface, duplication or design-record guidance is useful. Use `adr`
-for a useful durable decision or a project-required record. Design advice alone
-does not authorize edits or new approval requirements.
+when deeper interface, duplication or design-record guidance is useful. Users
+can request `/skill:adr` for a durable decision or a project-required record.
+Design advice alone does not authorize edits or new approval requirements.

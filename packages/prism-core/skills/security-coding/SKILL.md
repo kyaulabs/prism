@@ -1,6 +1,6 @@
 ---
 name: security-coding
-description: Use when implementing or reviewing trust boundaries, user input, authorization, files, commands or persistence.
+description: Implement or review trust boundaries, input, authorization, files, commands or persistence.
 ---
 
 # Secure boundaries
@@ -28,6 +28,7 @@ secret protection and operation authority.
 
 Exercise meaningful abuse and failure cases through public interfaces: malformed
 or oversized input, unauthorized access, invalid state and boundary failures as
-applicable. Preserve validation and error handling when simplifying code. Use
-`audit-deps` for requested dependency audits. Report verified risks, assumptions
-and missing evidence without turning this pass into an unbounded checklist.
+applicable. Preserve validation and error handling when simplifying code. Users
+can request a read-only dependency audit with `/skill:audit-deps`. Report verified
+risks, assumptions and missing evidence without turning this pass into an unbounded
+checklist.

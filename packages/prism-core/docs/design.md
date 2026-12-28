@@ -32,8 +32,8 @@ See the shipped NOTICE for attribution and terms.
 
 ## Durable decisions and open proposals
 
-Use `adr` for a useful settled decision or a project-required record. Use an RFC
-when open alternatives need durable feedback; a short plan or PR discussion is
+Use `/skill:adr` for a useful settled decision or a project-required record. Use
+an RFC when open alternatives need durable feedback; a short plan or PR discussion is
 enough for local choices. Follow project approval requirements, not a universal
 all-boundary-owner sign-off rule.
 

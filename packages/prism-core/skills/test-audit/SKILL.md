@@ -1,6 +1,7 @@
 ---
 name: test-audit
-description: Use when auditing an existing test suite for quality problems — coverage padding, missing behaviors and edge cases, weak assertions, duplication, and implementation coupling. Produces a report only and makes no code changes.
+disable-model-invocation: true
+description: Audit test quality, weak assertions and missing behavior coverage. Report only.
 ---
 
 # Test Audit

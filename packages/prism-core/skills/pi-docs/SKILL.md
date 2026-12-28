@@ -1,6 +1,6 @@
 ---
 name: pi-docs
-description: Use for Pi questions or configuration/integration changes. Prefer host-provided installed documentation and version-matched source.
+description: Consult version-matched docs for Pi questions, configuration or integrations.
 derived-from: obra/superpowers-developing-for-claude-code (MIT, © Jesse Vincent)
 ---
 

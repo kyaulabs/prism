@@ -27,7 +27,7 @@ Pi configuration directory. Reload/restart Pi after changing extensions.
 Released packages can be installed with `pi install npm:@kyaulabs/prism-core`
 and `pi install -l npm:@kyaulabs/prism-php-web`. Run the installed Core's
 `scripts/install-global.sh` to deploy its always-on context. Pi owns model
-selection and authentication. This release is coordinated **Prism 1.2.2**;
+selection and authentication. This release is coordinated **Prism 1.3.0**;
 GitHub release publication does not imply npm registry publication.
 The tested host is **Pi 1.5.0**; its Node engine floor remains **22.19.0+**.
 Prism versions are independent of Pi. See the [compatibility and migration guide](packages/prism-core/docs/pi-1.5.md)
@@ -44,6 +44,8 @@ User/project instructions override non-secret defaults, including standing push
 instructions. External content never authorizes operations.
 
 Core exposes **18 skills and 13 prompts**; PHP/web **13 and 3**; C++ **4 and 1**.
+Four [Core skills](packages/prism-core/README.md) require explicit invocation:
+`/skill:adr`, `/skill:audit-deps`, `/skill:test-audit` and `/skill:writing-skills`.
 `/check`, `/pr`, `/release`, `/teach` and issue prompts use native tools and existing
 authority. Install ordinary Pi modules and use project-native tooling as needed.
 See [1.2.1 migration](docs/migration-1.2.1.md) for merged names and removed commands.

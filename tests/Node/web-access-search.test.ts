@@ -1,4 +1,4 @@
-// $KYAULabs: web-access-search.test.ts kyau@aura.kyaulabs 2026/08/27 -0700 Exp $
+// $KYAULabs: web-access-search.test.ts kyau@aura.kyaulabs 2026/12/26 -0800 Exp $
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -144,6 +144,32 @@ test('DuckDuckGo direct search constructs one fixed query and normalizes results
     ]);
 });
 
+test('DuckDuckGo robots metadata alone is not a block signal', () => {
+    const html = '<html><head><meta name="robots" content="noindex, nofollow"></head><body>No results</body></html>';
+    assert.deepEqual(parseDuckDuckGoHtml(html, PARAMS), []);
+});
+
+test('DuckDuckGo returns no matches even when the query mentions a CAPTCHA', () => {
+    const html = `<html><head><meta name="robots" content="noindex, nofollow"></head>
+        <body><div class="result result--no-result">
+            <span class="no-results">No results found for captcha challenge</span>
+        </div></body></html>`;
+    assert.deepEqual(parseDuckDuckGoHtml(html, {...PARAMS, query: 'captcha challenge'}), []);
+});
+
+test('a DuckDuckGo challenge form takes precedence over empty result markup', () => {
+    const html = '<html><body><div class="no-results"></div><form id="challenge-form"></form></body></html>';
+    assert.throws(() => parseDuckDuckGoHtml(html, PARAMS), {
+        code: 'WEB_ACCESS_BACKEND_BLOCKED', fallbackEligible: true,
+    });
+});
+
+test('DuckDuckGo still flags text-only challenges and modal fragments', () => {
+    for (const html of ['Human verification required', '<div class="anomaly-modal__modal">Verify</div>']) {
+        assert.throws(() => parseDuckDuckGoHtml(html, PARAMS), {code: 'WEB_ACCESS_BACKEND_BLOCKED'});
+    }
+});
+
 test('DuckDuckGo parser detects block pages without reflecting their body', () => {
     const body = '<html><body><div class="anomaly-modal">PRIVATE_BLOCK_CANARY captcha</div></body></html>';
     assert.throws(
@@ -156,7 +182,6 @@ test('DuckDuckGo parser detects block pages without reflecting their body', () =
             return true;
         },
     );
-    assert.deepEqual(parseDuckDuckGoHtml('<html><body>No results</body></html>', PARAMS), []);
 });
 
 test('SearXNG builds the fixed JSON request and locally normalizes results', async () => {

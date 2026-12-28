@@ -1,6 +1,6 @@
 ---
 name: research
-description: Use for cited research grounded in local evidence and version-specific primary sources; synchronous unless a manual separate-session brief is requested.
+description: Research a question with citations to local evidence and primary sources.
 ---
 
 # Research

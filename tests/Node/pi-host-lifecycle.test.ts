@@ -1,3 +1,5 @@
+// $KYAULabs: pi-host-lifecycle.test.ts kyau@aura.kyaulabs 2026/12/27 -0800 Exp $
+
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
@@ -88,4 +90,17 @@ test('packed Core resources load in the real Pi 1.5 host without an appended sys
     assert.equal(declaration.isError, false, resultText(declaration));
     assert.match(resultText(declaration), /nextOffset/);
     assert.equal((await target.run('read', {path: 'auth.json'})).isError, true);
+
+    const explicit = ['adr', 'audit-deps', 'test-audit', 'writing-skills'];
+    const {skills} = target.loader.getSkills();
+    const unlisted = skills.filter(skill => !target.session.systemPrompt.includes(skill.filePath));
+    assert.deepEqual(unlisted.map(skill => skill.name).sort(), explicit);
+    for (const name of explicit) {
+        await target.session.followUp(`/skill:${name} fixture request`);
+        const expanded = target.session.getFollowUpMessages().at(-1);
+        assert.ok(expanded && expanded.startsWith(`<skill name="${name}"`), `Expand /skill:${name}`);
+        assert.ok(expanded.endsWith('fixture request'));
+    }
 });
+
+// vim: ft=typescript sts=4 sw=4 ts=4 et :

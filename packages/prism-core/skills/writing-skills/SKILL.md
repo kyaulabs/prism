@@ -1,6 +1,7 @@
 ---
 name: writing-skills
-description: Use when authoring Prism skills, prompts or bundled references. Covers precise metadata, portable paths, provenance and native discovery.
+disable-model-invocation: true
+description: Author Prism skills, prompt templates or bundled references.
 derived-from: anthropics/skills (MIT, © Anthropic); glebis/claude-skills (MIT, © Gleb)
 ---
 

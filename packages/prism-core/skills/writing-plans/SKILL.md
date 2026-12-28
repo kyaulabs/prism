@@ -1,6 +1,6 @@
 ---
 name: writing-plans
-description: Use to create or resume an authorized multi-step plan with coherent slices, dependencies and current verification evidence.
+description: Create or resume a multi-step implementation plan.
 derived-from: obra/superpowers (MIT, © Jesse Vincent); mattpocock/skills (MIT, © Matt Pocock)
 ---
 

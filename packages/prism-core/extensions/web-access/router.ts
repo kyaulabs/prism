@@ -1,4 +1,4 @@
-// $KYAULabs: router.ts kyau@aura.kyaulabs 2026/09/09 -0700 Exp $
+// $KYAULabs: router.ts kyau@aura.kyaulabs 2026/12/26 -0800 Exp $
 
 import {
     BrowserCapabilityCache,
@@ -104,11 +104,11 @@ export async function searchWeb(
         checkCancelled();
         if (terminalError(error)) throw error;
         failed.push('direct');
+        const hint = error instanceof WebAccessError && error.code === 'WEB_ACCESS_BACKEND_BLOCKED'
+            ? '. DuckDuckGo blocked the request. Try again later.'
+            : '';
+        throw new WebAccessError('WEB_ACCESS_SEARCH_FAILED', `web search failed: ${failed.join(', ')}${hint}`);
     }
-    throw new WebAccessError(
-        'WEB_ACCESS_SEARCH_FAILED',
-        `web search failed: ${failed.join(', ')}`,
-    );
 }
 
 // vim: ft=typescript sts=4 sw=4 ts=4 et :

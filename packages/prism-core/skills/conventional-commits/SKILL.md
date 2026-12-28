@@ -1,6 +1,6 @@
 ---
 name: conventional-commits
-description: Use when creating or reviewing commits. Provides Conventional Commit fields, implementation attribution and human sign-off using ordinary Git.
+description: Create or review signed Conventional Commits and attribution trailers.
 ---
 
 # Conventional Commits
