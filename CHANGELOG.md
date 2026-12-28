@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.\
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines
 and [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for versioning adherance.
 
+## [1.3.1](https://github.com/kyaulabs/prism/releases/tag/v1.3.1) — 2026-12-28
+
+- **Security:** remove `domutils` and `css-what` from Prism Core's dependency
+  tree. Direct search and readable fetch now parse HTML in detached jsdom
+  documents without executing scripts or loading external resources.
+- Update `cross-spawn`, `minimatch`, `es-toolkit` and `postcss-selector-parser`
+  in both lockfiles. Together with the parser change, this resolves 22 Dependabot
+  alerts. Also update `semver` and `ws` to clear the full npm and pnpm audits.
+- **Upgrade:** update Core and reload Pi. No configuration or context migration
+  is needed from 1.3.0. PHP/web and C++ receive version and documentation
+  updates only. GitHub publication does not publish the packages to npm.
+
 ## [1.3.0](https://github.com/kyaulabs/prism/releases/tag/v1.3.0) — 2026-12-28
 
 - **Skill discovery:** all 35 skills and 17 prompts remain installed across the

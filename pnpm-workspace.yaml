@@ -1,5 +1,7 @@
 overrides:
-  'minimatch@10': 11.0.3
+  'cross-spawn@7.0.6': 7.1.2
+  'minimatch@>=10 <11.0.8': 11.0.28
+  'semver@7.8.5': 7.8.6
   'markdownlint>re2js': 2.8.7
   'micromark-extension-math>katex': 0.18.2
 allowBuilds:

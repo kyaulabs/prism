@@ -1,13 +1,13 @@
 {
   "name": "@kyaulabs/prism-core",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Modular engineering skills and secret protection for Pi",
   "license": "AGPL-3.0-only",
   "keywords": ["pi-package"],
   "files": ["extensions", "skills", "prompts", "scripts", "config", "docs", "AGENTS.md", "NOTICE"],
   "dependencies": {
     "@mozilla/readability": "0.6.0",
-    "linkedom": "0.16.11",
+    "jsdom": "29.1.1",
     "turndown": "7.2.4"
   },
   "peerDependencies": {"@earendil-works/pi-coding-agent": "*", "typebox": "*"},

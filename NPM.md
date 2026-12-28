@@ -9,13 +9,17 @@ dependencies; development test tooling lives in the root manifest. PHP/web
 project tools use native Composer/npm commands within task scope. C++
 ships only skills/prompts/references; native compiler/build tools remain project-owned.
 
-Prism 1.3.0 retains the [1.2.1 resource set](docs/migration-1.2.1.md): Core 18
+Prism 1.3.1 retains the [1.2.1 resource set](docs/migration-1.2.1.md): Core 18
 skills/13 prompts, PHP/web 13/3 and C++ 4/1. Pi now advertises 14 Core skills.
 Start requests for the other four with `/skill:adr`, `/skill:audit-deps`,
-`/skill:test-audit` or `/skill:writing-skills`. After updating Core, run its
-`scripts/install-global.sh` to refresh the managed `AGENTS.md` block, then
-reload or restart Pi. Package updates alone do not refresh copied context.
-The tested Pi host remains 1.5.0; preserve its peer dependency boundaries.
+`/skill:test-audit` or `/skill:writing-skills`. The tested Pi host remains
+1.5.0; preserve its peer dependency boundaries.
+
+To upgrade from 1.3.0, update Core and reload or restart Pi. The new HTML
+parser requires no configuration or managed context changes. If upgrading
+from an earlier version, also run Core's `scripts/install-global.sh` before
+reloading to refresh the managed `AGENTS.md` block. Package updates alone
+do not refresh copied context.
 
 Before an authorized publication, run the project tests and inspect `npm pack
 --dry-run` for each selected package. Update versions for the actual compatibility
