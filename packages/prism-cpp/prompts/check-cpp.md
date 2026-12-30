@@ -25,8 +25,9 @@ not shell code. Honor an explicit complete-project request.
 5. Review relevant ownership/lifetime, error, strong-type, capacity and concurrency
    contracts; automated success does not prove these or hardware performance.
 6. For applications check native C++20, no frameworks and only indispensable
-   dependencies. For releases check one executable, byte counts and evidence of
-   in-memory decompression without disk extraction. Don't repack deliverables.
+   dependencies. For releases verify one portable, reproducible executable and
+   in-memory decompression without disk extraction. Compare size, cold start and
+   memory against the previous release. Don't repack deliverables.
 7. Report commands, versions, working directories, configurations/TUs/targets,
    findings and scope limits. Use Passed, Failed, Unavailable, Not run and Not
    applicable for individual checks. Describe incomplete evidence separately.

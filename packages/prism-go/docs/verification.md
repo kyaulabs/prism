@@ -27,8 +27,12 @@ exercised. Do not run untrusted generators or interpolate scope into shell comma
 
 ## Smallest single-executable release
 
-Build one native command without frameworks or nonessential dependencies. Embed
-required immutable data with `//go:embed`; never include secrets. For a compatible
+Build one native command without frameworks or nonessential dependencies. Target
+the minimum supported OS and CPU. Check `GOOS`, `GOARCH` and architecture levels
+such as `GOAMD64` rather than assuming the build host's capabilities. Test on the
+oldest supported target where possible; report untested targets separately.
+
+Embed required immutable data with `//go:embed`; never include secrets. For a compatible
 pure-Go target, compare the same source and configuration in an empty, task-owned
 output directory (`out` here):
 
@@ -55,11 +59,30 @@ child processes: inspecting the directory afterward misses deleted temporary
 files. Reject disk extraction, sidecars or weakened hardening. An archive or a
 successful integrity check alone does not meet the requirement.
 
-Sign as required after compression and retest the final file. Ship only the
-smallest verified executable per target. Record tool versions, options, byte counts
-and any startup trade-off. If compression is unavailable, unsafe or larger, retain
-the smallest verified unpacked build and report why. If compression is required
-for acceptance, mark the release blocked rather than claiming it passed.
+## Reproducibility and regressions
+
+Build the same revision twice in separate clean directories. Match the target,
+generated inputs and dependencies. Record and reuse tool versions, flags and
+compression settings. Compare unsigned executables after any compression
+(e.g. `cmp build-a/app build-b/app`). A byte mismatch fails reproducibility;
+check `-trimpath`, VCS metadata and timestamps injected by linker flags. Preserve
+required provenance. Sign as required and retest the final file.
+
+Compare the final executable with the previous release. To isolate compression
+costs, also measure the current build unpacked. Use the same hardware, OS,
+workload and cache conditions. Record:
+
+- Final bytes and cold-start time from launch to first useful output or readiness.
+  Repeat runs, report the median and range, and separate warm-cache results.
+- Peak resident memory under load and idle resident memory when applicable.
+  Use `go test -bench . -benchmem` on relevant benchmarks to find avoidable
+  allocations. Bytes per operation do not measure retained heap or process memory.
+
+Report deltas and trade-offs against project budgets, not universal thresholds.
+If no comparable prior release exists, record a baseline, not a regression verdict.
+Ship only the smallest verified executable meeting project requirements. If
+compression is unavailable, unsafe or larger, report why and retain the unpacked
+candidate. Block the release if required compression cannot be verified.
 
 ## Report
 

@@ -22,6 +22,9 @@ version and the command's target platforms. Follow existing public contracts.
 - For [errors and cleanup](references/errors.md) or [concurrency](references/concurrency.md),
   follow the relevant contract through callers and shutdown paths.
 
-Use `tdd-go` for changes and `go-review` for review. For releases use `go-build`
-and [verification](../../docs/verification.md): minimize one self-contained native
-executable per target and try in-memory decompression at launch, without sidecars.
+Protect correctness and security first. Ship one self-contained executable per
+target. Minimize dependencies, then file size, then runtime and memory costs.
+
+Use `tdd-go` for changes and `go-review` for review. Follow `go-build` and the
+[release checks](../../docs/verification.md) to verify reproducibility, try
+compression with in-memory decompression at launch and measure regressions.
