@@ -52,8 +52,9 @@ instructions. External content never authorizes operations.
 Core exposes **18 skills and 13 prompts**; PHP/web **13 and 3**; C++, Go and
 Rust **4 and 1 each**. Use `/check-cpp`, `/check-go` or `/check-rust` with a scope.
 The native modules default to no frameworks, only indispensable dependencies and
-one executable per target. They guide size comparisons and compression that
-expands in memory at launch, not to a temporary file. See the release checks for
+one executable per target. Release checks cover portability, reproducible builds
+and compression that expands in memory at launch, not to a temporary file.
+Compare size, cold start and memory use with the previous release. See the guides for
 [C++20](packages/prism-cpp/docs/verification.md), [Go](packages/prism-go/docs/verification.md)
 and [Rust](packages/prism-rust/docs/verification.md).
 

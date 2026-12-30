@@ -21,6 +21,9 @@ these to gain a library API or satisfy a new dependency.
   drops and foreign calls. Specify [error and panic boundaries](references/errors.md)
   before choosing a release profile.
 
-Use `tdd-rust` for changes and `rust-review` for review. Follow `rust-build` and
-[verification](../../docs/verification.md) for releases: minimize one self-contained
-native executable per target and try in-memory decompression at launch, without sidecars.
+Protect correctness and security first. Ship one self-contained executable per
+target. Minimize dependencies, then file size, then runtime and memory costs.
+
+Use `tdd-rust` for changes and `rust-review` for review. Follow `rust-build` and the
+[release checks](../../docs/verification.md) to verify reproducibility, try
+compression with in-memory decompression at launch and measure regressions.

@@ -32,6 +32,10 @@ Select just one native `--bin`. Use `std`, no frameworks and only indispensable
 crates. Check transitive features and native linkage. Embed required immutable
 data with `include_bytes!` or `include_str!`; never embed credentials.
 
+Target the minimum supported OS, runtime ABI and CPU. Check the target triple
+and enabled CPU features; avoid `-C target-cpu=native` for portable releases.
+Test on the oldest supported target where possible; report untested targets separately.
+
 Record the normal release size. Compare `opt-level = "s"` and `"z"` against it;
 `"z"` doesn't always win. For example, try these settings in an isolated build
 without rewriting the workspace profile:
@@ -60,11 +64,30 @@ child processes: inspecting the directory afterward misses deleted temporary
 files. Reject disk extraction, sidecars or weakened hardening. An archive or a
 successful integrity check alone does not meet the requirement.
 
-Sign as required after compression and retest the final file. Ship only the
-smallest verified executable per target. Record tool versions, options, byte counts
-and any startup trade-off. If compression is unavailable, unsafe or larger, retain
-the smallest verified unpacked build and report why. If compression is required
-for acceptance, mark the release blocked rather than claiming it passed.
+## Reproducibility and regressions
+
+Build the same revision twice in separate clean directories. Match the target,
+generated inputs and dependencies. Record and reuse tool versions, flags and
+compression settings. Compare unsigned executables after any compression
+(e.g. `cmp build-a/app build-b/app`). A byte mismatch fails reproducibility;
+inspect build-script outputs, embedded paths and timestamps. `--locked` fixes
+dependency resolution, not output bytes. Sign as required and retest the final file.
+
+Compare the final executable with the previous release. To isolate compression
+costs, also measure the current build unpacked. Use the same hardware, OS,
+workload and cache conditions. Record:
+
+- Final bytes and cold-start time from launch to first useful output or readiness.
+  Repeat runs, report the median and range, and separate warm-cache results.
+- Peak resident memory under load and idle resident memory when applicable.
+  Profile allocations separately. Check hot paths for unnecessary clones and
+  oversized `Vec` or `String` capacity retained after bursts.
+
+Report deltas and trade-offs against project budgets, not universal thresholds.
+If no comparable prior release exists, record a baseline, not a regression verdict.
+Ship only the smallest verified executable meeting project requirements. If
+compression is unavailable, unsafe or larger, report why and retain the unpacked
+candidate. Block the release if required compression cannot be verified.
 
 ## Report
 

@@ -78,6 +78,10 @@ plugins, data files or installers. Check actual runtime imports on the target.
 Use static linkage for necessary non-system libraries where supported and licensed;
 fully static linking is not always smaller or compatible with the target OS.
 
+Target the minimum supported OS, runtime ABI and CPU, not the build host. Avoid
+`-march=native` for portable releases. Test on the oldest supported platform and
+CPU where possible; report untested targets separately.
+
 Measure a normal optimized baseline, then compare `-Os` and supported `-Oz`,
 section garbage collection, link-time optimization and stripping. For example,
 on Clang/Linux with LLD, in a task-owned build directory:
@@ -106,11 +110,30 @@ child processes: inspecting the directory afterward misses deleted temporary
 files. Reject disk extraction, sidecars or weakened hardening. An archive or a
 successful integrity check alone does not meet the requirement.
 
-Sign as required after compression and retest the final file. Ship only the
-smallest verified executable per target. Record tool versions, options, byte counts
-and any startup trade-off. If compression is unavailable, unsafe or larger, retain
-the smallest verified unpacked build and report why. If compression is required
-for acceptance, mark the release blocked rather than claiming it passed.
+## Reproducibility and regressions
+
+Build the same revision twice in separate clean directories. Match the target,
+generated inputs and dependencies. Record and reuse tool versions, flags and
+compression settings. Compare unsigned executables after any compression
+(e.g. `cmp build-a/app build-b/app`). A byte mismatch fails reproducibility;
+check embedded paths, `__DATE__` and `__TIME__`.
+Sign as required and retest the final file.
+
+Compare the final executable with the previous release. To isolate compression
+costs, also measure the current build unpacked. Use the same hardware, OS,
+workload and cache conditions. Record:
+
+- Final bytes and cold-start time from launch to first useful output or readiness.
+  Repeat runs, report the median and range, and separate warm-cache results.
+- Peak resident memory under load and idle resident memory when applicable.
+  [Measure allocations](../skills/cpp-stack/references/performance.md) separately;
+  avoid repeated growth and retaining oversized buffers between requests.
+
+Report deltas and trade-offs against project budgets, not universal thresholds.
+If no comparable prior release exists, record a baseline, not a regression verdict.
+Ship only the smallest verified executable meeting project requirements. If
+compression is unavailable, unsafe or larger, report why and retain the unpacked
+candidate. Block the release if required compression cannot be verified.
 
 ## Report
 

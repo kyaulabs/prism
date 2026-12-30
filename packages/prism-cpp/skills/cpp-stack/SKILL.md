@@ -12,9 +12,10 @@ explain the missing capability, why existing options cannot provide it safely,
 transitive costs and binary impact. Preserve explicit project contracts; surface
 conflicts rather than silently migrating an existing target.
 
-Ship one self-contained executable per target. For releases follow
-[verification](../../docs/verification.md): minimize measured bytes and try
-compression with in-memory decompression at launch, without sidecars.
+Protect correctness and security first. Ship one self-contained executable per
+target. Minimize dependencies, then file size, then runtime and memory costs.
+Follow the [release checks](../../docs/verification.md) to verify reproducibility,
+try compression with in-memory decompression at launch and measure regressions.
 
 ## Process
 
