@@ -23,15 +23,19 @@ Core can remain global and PHP/web can coexist in a mixed project.
 
 ## Scope
 
-C++20 conventional headers/TUs are the initial floor, not a forced upgrade of an
-older consumer. Exact target standards and existing adequate tooling take precedence.
-The first native path is Clang/Linux, CMake/Ninja, Conan 2 and CTest. Do not introduce
-C++23 `std::expected` into a C++20 target. Named language modules, plugin ABI,
-renderers and engine implementation are outside this package.
+Default to native C++20, conventional headers and translation units, no frameworks
+and no third-party dependencies unless indispensable. Ship one executable per
+target. Compare size-optimized builds and try compression that expands in memory
+at launch, never to a temporary executable. Keep existing project contracts;
+don't silently migrate an older target or introduce C++23 `std::expected`.
 
-Read [verification](docs/verification.md) for affected-TU/configuration selection,
-format/tidy/build/test/sanitizer commands and truthful results. Missing usable compile
-metadata leaves AST evidence incomplete; empty required tests fail; sanitizer reports
+The Clang/Linux fixtures use CMake/Ninja and CTest. Conan and Catch2 exercise an
+existing dependency path, not prerequisites for new applications. Named language
+modules, plugin ABI, renderers and engine implementation are outside this package.
+
+See [verification](docs/verification.md) for affected-TU selection, native checks,
+release size comparisons and compression. Missing usable compile metadata leaves
+AST evidence incomplete; empty required tests fail; sanitizer reports
 fail even with exit zero. Compiler/analyzer/test success is not complete ownership,
 concurrency, benchmark or hardware proof. No universal coverage percentage, STL ban,
 exceptions/RTTI ban or engine budget is imposed.

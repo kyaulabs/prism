@@ -69,6 +69,49 @@ Use argument arrays or separately quoted native arguments with the intended cwd.
 Compile commands are metadata, not arbitrary shell fragments. Respect paths with
 spaces, Windows drive letters and separators. Never add a general shell decoder.
 
+## Smallest single-executable release
+
+Build one native C++20 executable per target. Use the standard library and OS APIs,
+no frameworks and only indispensable third-party dependencies. Compile required
+immutable assets into the application; never embed credentials. No companion DLLs,
+plugins, data files or installers. Check actual runtime imports on the target.
+Use static linkage for necessary non-system libraries where supported and licensed;
+fully static linking is not always smaller or compatible with the target OS.
+
+Measure a normal optimized baseline, then compare `-Os` and supported `-Oz`,
+section garbage collection, link-time optimization and stripping. For example,
+on Clang/Linux with LLD, in a task-owned build directory:
+
+```sh
+clang++ -std=c++20 -O2 main.cpp -o baseline
+clang++ -std=c++20 -Oz -flto -fuse-ld=lld -ffunction-sections -fdata-sections \
+  -Wl,--gc-sections -s main.cpp -o app
+wc -c baseline app
+readelf -d app
+```
+
+Use equivalent target-scoped options with the project's compiler and linker.
+Preserve required diagnostics, hardening, exception handling and RTTI semantics.
+Keep debug symbols separately when needed. Test the executable from a clean
+location with only the target OS; check normal output, failures and exit status.
+
+Always try executable compression when supported. Use an approved build-time tool
+such as UPX only for formats that decompress in memory at launch. On a separate
+unsigned candidate try `upx --best -o packed app`, then `upx -t packed` and
+`wc -c app packed`. Compare promising variants after compression too; the smallest
+input need not produce the smallest file.
+
+Repeat the on-target tests. Trace filesystem activity during launch, including
+child processes: inspecting the directory afterward misses deleted temporary
+files. Reject disk extraction, sidecars or weakened hardening. An archive or a
+successful integrity check alone does not meet the requirement.
+
+Sign as required after compression and retest the final file. Ship only the
+smallest verified executable per target. Record tool versions, options, byte counts
+and any startup trade-off. If compression is unavailable, unsafe or larger, retain
+the smallest verified unpacked build and report why. If compression is required
+for acceptance, mark the release blocked rather than claiming it passed.
+
 ## Report
 
 For each check use Passed, Failed, Unavailable, Not run or Not applicable, with
@@ -87,4 +130,6 @@ References: [CTest](https://cmake.org/cmake/help/latest/manual/ctest.1.html),
 [clang-tidy](https://clang.llvm.org/extra/clang-tidy/),
 [UBSan](https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html),
 [ASan](https://clang.llvm.org/docs/AddressSanitizer.html),
-[TSan](https://clang.llvm.org/docs/ThreadSanitizer.html).
+[TSan](https://clang.llvm.org/docs/ThreadSanitizer.html),
+[Clang options](https://clang.llvm.org/docs/CommandGuide/clang.html),
+[UPX](https://upx.github.io/).

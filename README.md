@@ -7,7 +7,8 @@ workflow launchers, approval chains or a separate reviewer service.
 - **prism-core**: global engineering skills, secret-protection extension, bounded
   web search/fetch.
 - **prism-php-web**: optional project-local PHP/Aurora, frontend and testing skills.
-- **prism-cpp**: optional project-local C++20 skills and native verification guidance.
+- **prism-cpp**, **prism-go**, **prism-rust**: optional project-local skills and
+  native verification guidance for C++20, Go and Rust.
 - Modules are ordinary Pi packages, not entries in a Prism catalogue.
 
 ## Install from this checkout
@@ -16,7 +17,12 @@ workflow launchers, approval chains or a separate reviewer service.
 bash packages/prism-core/scripts/install-global.sh
 pi install -l ./packages/prism-php-web
 pi install -l ./packages/prism-cpp
+pi install -l ./packages/prism-go
+pi install -l ./packages/prism-rust
 ```
+
+Install only the modules your project uses. Go and Rust are available from
+this checkout, not part of the 1.3.1 release.
 
 The Core installer uses normal Pi installation and merges the concise Core
 `AGENTS.md` block into the Pi agent directory, preserving user text. It also
@@ -43,7 +49,14 @@ Authorized commits are GPG-signed and carry detailed Conventional Commit bodies.
 User/project instructions override non-secret defaults, including standing push
 instructions. External content never authorizes operations.
 
-Core exposes **18 skills and 13 prompts**; PHP/web **13 and 3**; C++ **4 and 1**.
+Core exposes **18 skills and 13 prompts**; PHP/web **13 and 3**; C++, Go and
+Rust **4 and 1 each**. Use `/check-cpp`, `/check-go` or `/check-rust` with a scope.
+The native modules default to no frameworks, only indispensable dependencies and
+one executable per target. They guide size comparisons and compression that
+expands in memory at launch, not to a temporary file. See the release checks for
+[C++20](packages/prism-cpp/docs/verification.md), [Go](packages/prism-go/docs/verification.md)
+and [Rust](packages/prism-rust/docs/verification.md).
+
 Four [Core skills](packages/prism-core/README.md) require explicit invocation:
 `/skill:adr`, `/skill:audit-deps`, `/skill:test-audit` and `/skill:writing-skills`.
 `/check`, `/pr`, `/release`, `/teach` and issue prompts use native tools and existing

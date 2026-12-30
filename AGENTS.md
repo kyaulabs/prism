@@ -14,7 +14,8 @@ Historical ADRs document old designs, not current workflow requirements.
 
 - `packages/prism-core`: global, language-agnostic skills, prompts and extensions.
 - `packages/prism-php-web`: project-local PHP/web skills and tooling.
-- `packages/prism-cpp`: project-local C++ skills and native verification guidance.
+- `packages/prism-cpp`, `packages/prism-go` and `packages/prism-rust`: project-local
+  C++20, Go and Rust skills and native verification guidance.
   Keep stack modules ordinary Pi packages and Core language-agnostic.
 - `.pi/settings.json` loads local packages from this checkout for dogfooding.
   Editing an extension on disk does not replace an already loaded instance;
