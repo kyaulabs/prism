@@ -12,8 +12,7 @@ pi install --local /absolute/path/to/prism/packages/prism-rust
 
 Review the package before trusting the project. Run `/reload` after changes.
 Use `/skill:rust-stack` for design or `/check-rust my-crate` for scoped verification.
-After npm publication, substitute `npm:@kyaulabs/prism-rust@<released-version>`
-with the exact published version for the local path.
+After npm publication, install with `pi install --local npm:@kyaulabs/prism-rust@1.4.0`.
 
 ## Scope
 

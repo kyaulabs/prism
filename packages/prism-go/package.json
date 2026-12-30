@@ -1,6 +1,6 @@
 {
   "name": "@kyaulabs/prism-go",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "Project-local Go engineering skills and native verification guidance for Pi.",
   "license": "AGPL-3.0-only",
   "keywords": ["pi-package"],

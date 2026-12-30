@@ -12,8 +12,7 @@ pi install --local /absolute/path/to/prism/packages/prism-go
 
 Review the package before trusting the project. Run `/reload` after changes.
 Use `/skill:go-stack` for design or `/check-go ./cmd/app` for scoped verification.
-After npm publication, substitute `npm:@kyaulabs/prism-go@<released-version>`
-with the exact published version for the local path.
+After npm publication, install with `pi install --local npm:@kyaulabs/prism-go@1.4.0`.
 
 ## Scope
 

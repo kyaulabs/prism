@@ -9,14 +9,13 @@ the consumer owns standards, tools, architecture, budgets and delivery authority
 
 ## Install and discover
 
-The coordinated 1.3.1 GitHub release does not imply registry publication. To use this checkout:
+To use this checkout:
 
 ```sh
 pi install --local /absolute/path/to/prism/packages/prism-cpp
 ```
 
-After an actual coordinated release, use an exact released npm version with
-`pi install --local npm:@kyaulabs/prism-cpp@<released-version>` (replace the placeholder).
+After npm publication, install with `pi install --local npm:@kyaulabs/prism-cpp@1.4.0`.
 Review project packages before granting trust. `/reload` discovers changed resources;
 `/skill:cpp-stack` forces skill loading. Pi package filters remain authoritative.
 Core can remain global and PHP/web can coexist in a mixed project.
