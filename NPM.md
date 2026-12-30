@@ -11,19 +11,23 @@ project tools use native Composer/npm commands within task scope. C++, Go and Ru
 ship only skills, prompts and documentation. The project supplies native compilers,
 build tools and any executable compressor.
 
-Prism 1.3.1 retains the [1.2.1 resource set](docs/migration-1.2.1.md): Core 18
-skills/13 prompts, PHP/web 13/3 and C++ 4/1. The checkout adds Go and Rust (4/1
-each) for the next coordinated release, not retroactively to 1.3.1.
-Pi advertises 14 Core skills.
+Prism 1.4.0 adds Go and Rust for a total of **43 skills and 19 prompts**:
+Core 18/13, PHP/web 13/3 and C++, Go and Rust 4/1 each. Pi advertises 14 Core skills.
 Start requests for the other four with `/skill:adr`, `/skill:audit-deps`,
 `/skill:test-audit` or `/skill:writing-skills`. The tested Pi host remains
 1.5.0; preserve its peer dependency boundaries.
 
-To upgrade from 1.3.0, update Core and reload or restart Pi. The new HTML
-parser requires no configuration or managed context changes. If upgrading
-from an earlier version, also run Core's `scripts/install-global.sh` before
-reloading to refresh the managed `AGENTS.md` block. Package updates alone
-do not refresh copied context.
+To upgrade from 1.3.x, update the packages you use and reload or restart Pi.
+No managed context changes are required. From earlier versions, also run Core's
+`scripts/install-global.sh` before reloading to refresh the managed `AGENTS.md`
+block. See [resource migration](docs/migration-1.2.1.md) for older skill names.
+
+After npm publication, install either new module from the project directory:
+
+```sh
+pi install --local npm:@kyaulabs/prism-go@1.4.0
+pi install --local npm:@kyaulabs/prism-rust@1.4.0
+```
 
 Before an authorized publication, run the project tests and inspect `npm pack
 --dry-run` for each selected package. Update versions for the actual compatibility
