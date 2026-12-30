@@ -6,8 +6,13 @@ Use target-scoped standards/warnings. `CXX_STANDARD_REQUIRED` prevents standard
 decay; `cxx_std_20` requires at least that mode. Verify actual commands, extensions
 and public/interface propagation. C++23 library facilities are not C++20 evidence.
 
-Conan 2's CMakeToolchain/CMakeDeps bridge explicit host/build profiles to native
-imported targets. Record recipe revisions/options and lock coverage. A lock constrains
+For a new application use standard C++20 mode (`-std=c++20` on Clang/GCC), not
+compiler extensions. With CMake set `CXX_STANDARD 20`, `CXX_STANDARD_REQUIRED ON`
+and `CXX_EXTENSIONS OFF` on the executable. Don't introduce a package manager for
+an application that needs only the standard library and OS APIs.
+
+Where already used, Conan 2's CMakeToolchain/CMakeDeps bridge explicit host/build
+profiles to native imported targets. Record recipe revisions/options and lock coverage. A lock constrains
 resolution, not binary compatibility or reproducible bytes. Do not change compilers,
 exceptions/RTTI or third-party warning policy incidentally.
 

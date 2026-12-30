@@ -10,9 +10,10 @@ behavior, inspect the relevant code, and choose useful skills on demand.
 5. GPG-sign authorized Conventional Commits with detailed bodies. Follow
    user/project publication instructions; do not repeat existing approvals.
 
-Core is language-agnostic. PHP/web and C++ own stack guidance and native commands.
-Pi owns package/model management. Core exposes 18 skills/13 prompts, PHP/web 13/3
-and C++ 4/1; see [migration](docs/migration-1.2.1.md). No onboarding workflow is required.
+Core is language-agnostic. PHP/web, C++, Go and Rust own stack guidance and native
+commands. Pi owns package/model management. Core exposes 18 skills/13 prompts,
+PHP/web 13/3 and C++, Go and Rust 4/1 each. See [migration](docs/migration-1.2.1.md)
+for earlier resource changes. No onboarding workflow is required.
 Only expressly requested isolated disposable prototypes may use recorded experiment
 evidence instead of TDD; production promotion requires normal TDD.
 

@@ -1,3 +1,4 @@
+// $KYAULabs: package-resources.test.js kyau@aura.kyaulabs 2026/12/29 -0800 Exp $
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -11,17 +12,16 @@ const root = path.resolve(__dirname, '../..');
 const resources = {
     'prism-core': ['skills/tdd/SKILL.md'],
     'prism-php-web': ['skills/tdd-php/SKILL.md', 'scripts/coverage-gate.php'],
-    'prism-cpp': [
-        ...['cpp-stack', 'cpp-build', 'tdd-cpp', 'cpp-review'].map(name => `skills/${name}/SKILL.md`),
-        ...['lifetime', 'strong-types', 'errors', 'concurrency', 'performance', 'build-tooling'].map(name => `skills/cpp-stack/references/${name}.md`),
-        'prompts/check-cpp.md', 'docs/verification.md',
-    ],
+    'prism-cpp': ['lifetime', 'strong-types', 'errors', 'concurrency', 'performance', 'build-tooling'].map(name => `skills/cpp-stack/references/${name}.md`),
+    'prism-go': ['skills/go-stack/references/concurrency.md', 'skills/go-stack/references/errors.md'],
+    'prism-rust': ['skills/rust-stack/references/ownership.md', 'skills/rust-stack/references/errors.md'],
 };
 for (const [name, required] of Object.entries(resources)) {
     test(`${name} packs ordinary Pi resources without engines or catalogue metadata`, t => {
         const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-package-'));
         t.after(() => fs.rmSync(directory, {recursive:true, force:true}));
         const packagePath = path.join(root, 'packages', name);
+        assert.ok(fs.existsSync(path.join(packagePath, 'package.json')), `Missing Pi package: ${name}`);
         const report = JSON.parse(execFileSync('npm', ['pack', packagePath, '--json', '--ignore-scripts', '--pack-destination', directory], {encoding:'utf8'}));
         const packed = Array.isArray(report) ? report[0] : Object.values(report)[0];
         const files = packed.files.map(file => file.path);
@@ -37,12 +37,16 @@ for (const [name, required] of Object.entries(resources)) {
             'prism-core': ['adr', 'architect', 'audit-deps', 'brainstorming', 'code-review', 'conventional-commits', 'debug', 'distill', 'docs-writer', 'pi-docs', 'prototype', 'research', 'security-coding', 'tdd', 'test-audit', 'tracker-operator', 'writing-plans', 'writing-skills'],
             'prism-php-web': ['accessibility', 'architect-php', 'aurora-page', 'database', 'frontend-architecture', 'frontend-design', 'pest-browser', 'php-web-stack', 'rcs-header', 'scss-mobile-first', 'security-coding-php', 'tdd-php', 'visual-review'],
             'prism-cpp': ['cpp-build', 'cpp-review', 'cpp-stack', 'tdd-cpp'],
+            'prism-go': ['go-build', 'go-review', 'go-stack', 'tdd-go'],
+            'prism-rust': ['rust-build', 'rust-review', 'rust-stack', 'tdd-rust'],
         };
-        assert.deepEqual(files.filter(file => file.endsWith('/SKILL.md')).map(file => file.split('/')[1]).sort(), expectedSkills[name].sort());
+        assert.deepEqual(files.filter(file => file.endsWith('/SKILL.md')).sort(), expectedSkills[name].map(skill => `skills/${skill}/SKILL.md`).sort());
         const expectedPrompts = {
             'prism-core': ['check', 'improve-architecture', 'issue', 'issues', 'pr', 'prime', 'release', 'research', 'router', 'security', 'teach', 'ticket', 'tickets'],
             'prism-php-web': ['build-assets', 'check-php', 'deploy'],
             'prism-cpp': ['check-cpp'],
+            'prism-go': ['check-go'],
+            'prism-rust': ['check-rust'],
         };
         assert.deepEqual(files.filter(file => /^prompts\/[^/]+\.md$/.test(file)).map(file => path.basename(file, '.md')).sort(), expectedPrompts[name]);
         const extracted = path.join(directory, 'package');
@@ -68,8 +72,9 @@ for (const [name, required] of Object.entries(resources)) {
             assert.ok(fs.readFileSync(path.join(destination, 'AGENTS.md'), 'utf8').startsWith('User instructions\n'));
             assert.deepEqual(require(path.join(extracted, 'scripts/web-access/config')).inspectWebAccessConfig({piDir:destination}).config,
                 {browser:'auto', searxngUrl:null});
-        } else if (name === 'prism-cpp') {
-            assert.equal(manifest.name, '@kyaulabs/prism-cpp');
+        } else if (['prism-cpp', 'prism-go', 'prism-rust'].includes(name)) {
+            assert.equal(manifest.name, `@kyaulabs/${name}`);
+            assert.ok(files.includes('docs/verification.md'));
             assert.equal(manifest.license, 'AGPL-3.0-only');
             assert.equal(manifest.publishConfig.access, 'public');
             assert.ok(manifest.keywords.includes('pi-package'));
@@ -86,3 +91,5 @@ for (const [name, required] of Object.entries(resources)) {
         }
     });
 }
+
+// vim: ft=javascript sts=4 sw=4 ts=4 et :

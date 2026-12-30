@@ -12,9 +12,10 @@ Use same-session Core `code-review` principles with C++ scope and semantic check
 
 1. Identify the task/change range, project instructions and surrounding contracts. Include relevant staged/unstaged work without requiring an unrelated clean tree.
 2. Read [verification](../../docs/verification.md). Map changed implementations, headers, templates, generated/build inputs and ABI changes to consuming TUs, targets and configurations using native metadata. Preserve distinct commands for the same source with different macros/architecture/options. If metadata cannot narrow safely, check all owned targets/TUs in the relevant configuration matrix and disclose exclusions.
-3. Run applicable native build/link, non-mutating format, clang-tidy, selected CTest and risk-relevant sanitizer checks. Missing/stale databases leave AST evidence incomplete; useful source review and other checks can continue.
+3. Run applicable native build/link, non-mutating format, clang-tidy, native tests (CTest when configured) and risk-relevant sanitizer checks. Missing/stale databases leave AST evidence incomplete; useful source review and other checks can continue.
 4. Load only relevant `cpp-stack` references. Inspect owning/borrowed lifetimes, moves and invalidation, async capture and shutdown; error/noexcept/ABI boundaries; units/IDs and overflow; capacity/exhaustion; synchronization/cancellation and performance claims.
-5. Report concrete defects with file/line, failure scenario and consequence. Separate task-related fixes from advisory cleanup. State exact commands, versions, TUs/configurations/tests and limitations; do not infer full safety or hardware performance from tool success.
+5. For applications check native C++20 mode and flag frameworks, avoidable dependencies and companion files. For releases verify one executable, measured size and in-memory decompression on the target, not just a successful packer exit.
+6. Report concrete defects with file/line, failure scenario and consequence. Separate task-related fixes from advisory cleanup. State exact commands, versions, TUs/configurations/tests and limitations; do not infer full safety or hardware performance from tool success.
 
 ## Rules
 
