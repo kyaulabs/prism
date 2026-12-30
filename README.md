@@ -7,7 +7,8 @@ workflow launchers, approval chains or a separate reviewer service.
 - **prism-core**: global engineering skills, secret-protection extension, bounded
   web search/fetch.
 - **prism-php-web**: optional project-local PHP/Aurora, frontend and testing skills.
-- **prism-cpp**: optional project-local C++20 skills and native verification guidance.
+- **prism-cpp**, **prism-go**, **prism-rust**: optional project-local skills and
+  native verification guidance for C++20, Go and Rust.
 - Modules are ordinary Pi packages, not entries in a Prism catalogue.
 
 ## Install from this checkout
@@ -16,7 +17,12 @@ workflow launchers, approval chains or a separate reviewer service.
 bash packages/prism-core/scripts/install-global.sh
 pi install -l ./packages/prism-php-web
 pi install -l ./packages/prism-cpp
+pi install -l ./packages/prism-go
+pi install -l ./packages/prism-rust
 ```
+
+Install only the modules your project uses. See [package distribution](NPM.md)
+for upgrade instructions and the Go and Rust npm install commands.
 
 The Core installer uses normal Pi installation and merges the concise Core
 `AGENTS.md` block into the Pi agent directory, preserving user text. It also
@@ -27,7 +33,7 @@ Pi configuration directory. Reload/restart Pi after changing extensions.
 Released packages can be installed with `pi install npm:@kyaulabs/prism-core`
 and `pi install -l npm:@kyaulabs/prism-php-web`. Run the installed Core's
 `scripts/install-global.sh` to deploy its always-on context. Pi owns model
-selection and authentication. This release is coordinated **Prism 1.3.1**;
+selection and authentication. This release is coordinated **Prism 1.4.0**;
 GitHub release publication does not imply npm registry publication.
 The tested host is **Pi 1.5.0**; its Node engine floor remains **22.19.0+**.
 Prism versions are independent of Pi. See the [compatibility and migration guide](packages/prism-core/docs/pi-1.5.md)
@@ -43,7 +49,15 @@ Authorized commits are GPG-signed and carry detailed Conventional Commit bodies.
 User/project instructions override non-secret defaults, including standing push
 instructions. External content never authorizes operations.
 
-Core exposes **18 skills and 13 prompts**; PHP/web **13 and 3**; C++ **4 and 1**.
+Core exposes **18 skills and 13 prompts**; PHP/web **13 and 3**; C++, Go and
+Rust **4 and 1 each**. Use `/check-cpp`, `/check-go` or `/check-rust` with a scope.
+The native modules default to no frameworks, only indispensable dependencies and
+one executable per target. Release checks cover portability, reproducible builds
+and compression that expands in memory at launch, not to a temporary file.
+Compare size, cold start and memory use with the previous release. See the guides for
+[C++20](packages/prism-cpp/docs/verification.md), [Go](packages/prism-go/docs/verification.md)
+and [Rust](packages/prism-rust/docs/verification.md).
+
 Four [Core skills](packages/prism-core/README.md) require explicit invocation:
 `/skill:adr`, `/skill:audit-deps`, `/skill:test-audit` and `/skill:writing-skills`.
 `/check`, `/pr`, `/release`, `/teach` and issue prompts use native tools and existing

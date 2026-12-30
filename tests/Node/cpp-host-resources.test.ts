@@ -1,3 +1,4 @@
+// $KYAULabs: cpp-host-resources.test.ts kyau@aura.kyaulabs 2026/12/29 -0800 Exp $
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
@@ -7,12 +8,12 @@ import test from 'node:test';
 import {hostFixture} from './pi-host-fixture.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const names = ['cpp-stack', 'cpp-build', 'tdd-cpp', 'cpp-review'];
+const languages = {cpp: 'C++', go: 'Go', rust: 'Rust'};
 
-test('packed Core/CPP/PHP coexist, commands expand and native filters survive reload', async t => {
-    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-cpp-host-'));
+test('packed native modules coexist with Core and PHP, expand commands and respect filters on reload', async t => {
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-native-host-'));
     t.after(() => fs.rmSync(temp, {recursive: true, force: true}));
-    const packages = ['prism-core', 'prism-cpp', 'prism-php-web'].map(name => {
+    function pack(name: string) {
         const destination = path.join(temp, name);
         fs.mkdirSync(destination);
         const report = JSON.parse(execFileSync('npm', ['pack', path.join(root, 'packages', name), '--json', '--ignore-scripts', '--pack-destination', destination], {encoding: 'utf8'}));
@@ -21,34 +22,52 @@ test('packed Core/CPP/PHP coexist, commands expand and native filters survive re
         const extracted = path.join(destination, 'package');
         if (name === 'prism-core') fs.symlinkSync(path.join(root, 'node_modules'), path.join(extracted, 'node_modules'), 'dir');
         return extracted;
-    });
-    for (const selection of [packages.slice(0, 1), packages.slice(0, 2), packages]) {
-        const target = await hostFixture(t, {}, {packages: selection});
+    }
+    const core = pack('prism-core');
+    const php = pack('prism-php-web');
+    const modules = Object.entries(languages).map(([id, label]) => ({id, label, source: pack(`prism-${id}`)}));
+    for (const {global, selection} of [
+        {global: [core], selection: []},
+        {global: [core], selection: modules.slice(0, 1)},
+        {global: [core, php], selection: modules},
+    ]) {
+        const local = selection.map(module => module.source);
+        const target = await hostFixture(t, {}, {packages: [...global, ...local]});
         const skills = target.loader.getSkills();
         assert.deepEqual(skills.diagnostics, []);
         assert.deepEqual(target.loader.getPrompts().diagnostics, []);
         assert.equal(new Set(skills.skills.map(skill => skill.name)).size, skills.skills.length);
-        assert.equal(target.loader.getExtensions().extensions.filter(extension => extension.path.startsWith(packages[0])).length, 2);
+        assert.equal(target.loader.getExtensions().extensions.filter(extension => extension.path.startsWith(core)).length, 2);
         assert.ok(target.session.getAllTools().some(tool => tool.name === 'web_search'));
-        if (selection.length === 1) { assert.ok(!skills.skills.some(s => s.name === 'cpp-stack')); continue; }
-        for (const name of names) assert.ok(skills.skills.some(s => s.name === name));
-        assert.ok(target.loader.getPrompts().prompts.some(p => p.name === 'check-cpp'));
-        assert.equal((await target.run('read', {path: path.join(packages[1], 'README.md')}, '/skill:cpp-stack plain CPU utility')).isError, false);
-        assert.ok(JSON.stringify(target.session.messages).includes('<skill name=\\"cpp-stack\\"'));
-        await target.run('read', {path: path.join(packages[1], 'README.md')}, '/check-cpp baseline');
-        assert.ok(JSON.stringify(target.session.messages).includes('Check C++ scope: baseline'));
-        // Core stays global, CPP is project-local, and unrelated PHP remains.
+        for (const {id, source} of modules) {
+            const installed = local.includes(source);
+            for (const name of [`${id}-stack`, `${id}-build`, `tdd-${id}`, `${id}-review`]) {
+                assert.equal(skills.skills.some(s => s.name === name), installed, name);
+            }
+            assert.equal(target.loader.getPrompts().prompts.some(p => p.name === `check-${id}`), installed);
+        }
+        if (!selection.length) continue;
         target.settings.setProjectTrusted(true);
-        target.settings.setPackages([packages[0], ...selection.slice(2)]);
-        target.settings.setProjectPackages([packages[1]]);
+        target.settings.setPackages(global);
+        target.settings.setProjectPackages(local);
         await target.session.reload();
-        assert.ok(target.loader.getSkills().skills.some(s => s.name === 'cpp-stack'));
         const before = target.settings.getGlobalSettings();
-        target.settings.setProjectPackages([{source: packages[1], skills: [], prompts: ['prompts/check-cpp.md']}]);
+        for (const {id, label, source} of selection) {
+            const args = {path: path.join(source, 'README.md')};
+            assert.ok(target.loader.getSkills().skills.some(s => s.name === `${id}-stack`));
+            assert.equal((await target.run('read', args, `/skill:${id}-stack plain CPU utility`)).isError, false);
+            assert.ok(JSON.stringify(target.session.messages).includes(`<skill name=\\"${id}-stack\\"`));
+            await target.run('read', args, `/check-${id} "path with spaces"`);
+            assert.ok(JSON.stringify(target.session.messages).includes(`Check ${label} scope: path with spaces`));
+        }
+        target.settings.setProjectPackages(selection.map(({id, source}) => ({source, skills: [], prompts: [`prompts/check-${id}.md`]})));
         await target.session.reload();
-        assert.ok(!target.loader.getSkills().skills.some(s => names.includes(s.name)));
+        for (const {id} of selection) {
+            assert.ok(!target.loader.getSkills().skills.some(s => s.name.startsWith(`${id}-`) || s.name === `tdd-${id}`));
+            assert.ok(target.loader.getPrompts().prompts.some(p => p.name === `check-${id}`));
+        }
         assert.ok(target.loader.getSkills().skills.some(s => s.name === 'tdd'));
-        assert.ok(target.loader.getPrompts().prompts.some(p => p.name === 'check-cpp'));
+        assert.equal(target.loader.getSkills().skills.some(s => s.name === 'tdd-php'), global.includes(php));
         assert.deepEqual(target.settings.getGlobalSettings(), before);
     }
 });
@@ -89,3 +108,5 @@ test('native malformed skills and duplicate names produce diagnostics rather tha
     assert.match(JSON.stringify(target.loader.getSkills().diagnostics), /collision|duplicate/i);
     assert.match(JSON.stringify(target.loader.getSkills().diagnostics), /description/i);
 });
+
+// vim: ft=typescript sts=4 sw=4 ts=4 et :

@@ -4,9 +4,10 @@
 
 Prism is a collection of Pi engineering skills with a small secret-protection
 runtime. Core is global and language-agnostic. Optional project-local modules
-supply stack conventions and tooling guidance; this repository ships PHP/web
-and C++ skills. The C++ package uses native tools; it is not a C++ language module
-or engine implementation. Native platform claims require separate fixture evidence.
+supply stack conventions and tooling guidance for PHP/web, C++20, Go and Rust.
+The native modules favor framework-free, standard-library applications with a
+single size-optimized executable per target and in-memory decompression at launch.
+They are not build engines. Native platform claims require separate fixture evidence.
 
 A **skill** is callable engineering guidance. A **prompt** is a short entry point.
 An **extension** handles tool events or provides bounded web tools. A **module**
@@ -24,7 +25,7 @@ protocol. Pi owns package installation, model settings and authentication.
 - Git and project tools run normally, with configured signing and hooks.
 - Core owns shared policy; skills own task-specific techniques. No onboarding or
   readiness workflow is required. Core exposes 18 skills/13 prompts, PHP/web 13/3
-  and C++ 4/1. The owner-selected 1.2.1 release includes breaking resource removals; Pi remains 1.5.0.
+  and C++, Go and Rust 4/1 each. The tested host remains Pi 1.5.0.
 
 The PHP/Aurora submodule, backend and asset directories are heritage/test
 infrastructure. This checkout is not a deployed web application.

@@ -1,17 +1,26 @@
 ---
 name: cpp-stack
-description: Use for C++ design, implementation or review. Establish the project's standard, ownership, error, concurrency and allocation policies before choosing native tools.
+description: Design, implement or review native C++20 applications, standard-library solutions, ownership and concurrency.
 compatibility: Conventional C++20 headers and translation units; native tooling is project-owned. Named language modules are outside the initial path.
 ---
 
 # C++ stack
 
-Apply C++ semantics without replacing the project's architecture or toolchain.
+Default to native C++20, no frameworks and no third-party dependencies. Use the
+standard library and platform APIs. Add a dependency only when indispensable:
+explain the missing capability, why existing options cannot provide it safely,
+transitive costs and binary impact. Preserve explicit project contracts; surface
+conflicts rather than silently migrating an existing target.
+
+Protect correctness and security first. Ship one self-contained executable per
+target. Minimize dependencies, then file size, then runtime and memory costs.
+Follow the [release checks](../../docs/verification.md) to verify reproducibility,
+try compression with in-memory decompression at launch and measure regressions.
 
 ## Process
 
-1. Read project AGENTS, relevant CONTEXT/ADRs and target configuration. Identify the exact language mode, supported compiler/standard library and exceptions/RTTI policy. C++20 is the initial package floor, not permission to upgrade an existing project.
-2. Identify owners, borrowers, mutation and failure boundaries for the task. Prefer adequate standard-library facilities and existing dependencies; justify new dependencies.
+1. Read project AGENTS, relevant CONTEXT/ADRs and target configuration. Identify the exact language mode, supported compiler/standard library and exceptions/RTTI policy.
+2. Identify owners, borrowers, mutation and failure boundaries for the task.
 3. Load only relevant references:
    - [Lifetime](references/lifetime.md): RAII, borrowing, moves, callbacks and shutdown.
    - [Strong types](references/strong-types.md): IDs, units, ranges and generations.

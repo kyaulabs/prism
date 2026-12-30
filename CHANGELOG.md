@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.\
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines
 and [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for versioning adherance.
 
+## [1.4.0](https://github.com/kyaulabs/prism/releases/tag/v1.4.0) — 2026-12-30
+
+- **Go and Rust:** add optional project-local `@kyaulabs/prism-go` and
+  `@kyaulabs/prism-rust` packages. Each includes four skills for design, builds,
+  TDD and review, plus `/check-go` or `/check-rust`. Neither adds a runtime
+  dependency or build wrapper.
+- **Native applications:** C++20, Go and Rust now default to no frameworks,
+  only indispensable dependencies and one executable per target. Compare
+  size-optimized builds and try compression that expands in memory at launch
+  without extracting an executable to disk.
+- **Release checks:** verify target compatibility and byte-identical clean builds
+  before signing. Compare file size, cold start and memory use with the previous
+  release. Measure compression overhead separately.
+- **Upgrade:** from 1.3.x, update the packages you use, install Go or Rust only
+  where needed and reload Pi. No managed context migration is required. The
+  tested Pi host remains 1.5.0. GitHub publication does not publish to npm.
+
 ## [1.3.1](https://github.com/kyaulabs/prism/releases/tag/v1.3.1) — 2026-12-28
 
 - **Security:** remove `domutils` and `css-what` from Prism Core's dependency

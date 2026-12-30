@@ -16,7 +16,7 @@ not shell code. Honor an explicit complete-project request.
    broaden to all owned targets/TUs in the relevant configuration matrix; report
    remaining exclusions. A database is not a complete include/link graph.
 3. Run applicable configure/build/link, non-mutating formatting, clang-tidy with a
-   current database, selected CTest and risk-relevant supported sanitizer builds.
+   current database, native tests (CTest when configured) and supported sanitizers.
    Missing/stale metadata leaves AST analysis incomplete, not all checks blocked.
 4. Enumerate and execute the same tests/configuration; zero selected tests fails.
    Report selected/executed/skipped counts. Inspect sanitizer diagnostics, including
@@ -24,7 +24,11 @@ not shell code. Honor an explicit complete-project request.
    ASan/UBSan and TSan builds separate.
 5. Review relevant ownership/lifetime, error, strong-type, capacity and concurrency
    contracts; automated success does not prove these or hardware performance.
-6. Report commands, versions, working directories, configurations/TUs/targets,
+6. For applications check native C++20, no frameworks and only indispensable
+   dependencies. For releases verify one portable, reproducible executable and
+   in-memory decompression without disk extraction. Compare size, cold start and
+   memory against the previous release. Don't repack deliverables.
+7. Report commands, versions, working directories, configurations/TUs/targets,
    findings and scope limits. Use Passed, Failed, Unavailable, Not run and Not
    applicable for individual checks. Describe incomplete evidence separately.
 

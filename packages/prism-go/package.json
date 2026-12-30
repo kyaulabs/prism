@@ -1,0 +1,11 @@
+{
+  "name": "@kyaulabs/prism-go",
+  "version": "1.4.0",
+  "description": "Project-local Go engineering skills and native verification guidance for Pi.",
+  "license": "AGPL-3.0-only",
+  "keywords": ["pi-package"],
+  "repository": {"type": "git", "url": "git+https://github.com/kyaulabs/prism.git", "directory": "packages/prism-go"},
+  "publishConfig": {"access": "public"},
+  "files": ["skills", "prompts", "docs", "README.md", "NOTICE"],
+  "pi": {"skills": ["./skills"], "prompts": ["./prompts"]}
+}
